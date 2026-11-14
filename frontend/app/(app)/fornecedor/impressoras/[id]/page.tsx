@@ -1,0 +1,248 @@
+"use client";
+
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { RequireAuth } from "@/components/AppShell";
+import {
+  Button,
+  Card,
+  CardTitle,
+  ErrorBox,
+  Field,
+  inputClass,
+  Loading,
+  MachineBadge,
+  ReservationBadge,
+} from "@/components/ui";
+import { useApi, useResource, type Printer, type Reservation, type Window } from "@/lib/api";
+import { credits, fmtRange, WEEKDAYS } from "@/lib/format";
+
+export default function EditPrinterPage() {
+  return (
+    <>
+      <Link href="/fornecedor" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+        <ArrowLeft className="h-4 w-4" /> Minhas máquinas
+      </Link>
+      <RequireAuth reason="Entre para editar suas máquinas.">
+        <Content />
+      </RequireAuth>
+    </>
+  );
+}
+
+function Content() {
+  const { id } = useParams<{ id: string }>();
+  const { data: printers, error, refresh } = useResource<Printer[]>("/printers/mine", 10_000);
+  const printer = printers?.find((p) => p.printer_id === id);
+  if (error) return <ErrorBox message={error} />;
+  if (!printers) return <Loading />;
+  if (!printer) return <ErrorBox message="Impressora não encontrada na sua conta." />;
+  return (
+    <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <EditForm key={printer.printer_id} printer={printer} onSaved={refresh} />
+      <div className="space-y-6">
+        <LiveStatus printer={printer} />
+        <Received printerId={printer.printer_id} />
+      </div>
+    </div>
+  );
+}
+
+// ---- formulário ---------------------------------------------------------------------
+
+type DayRow = { on: boolean; start: string; end: string };
+
+function toRows(windows: Window[]): DayRow[] {
+  return WEEKDAYS.map((_, i) => {
+    const w = windows.find((x) => x.weekday === i);
+    return w ? { on: true, start: w.start, end: w.end } : { on: false, start: "08:00", end: "18:00" };
+  });
+}
+
+const HALF_HOURS = Array.from({ length: 49 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+
+function EditForm({ printer, onSaved }: { printer: Printer; onSaved: () => void }) {
+  const api = useApi();
+  const [name, setName] = useState(printer.name);
+  const [model, setModel] = useState(printer.model);
+  const [description, setDescription] = useState(printer.description);
+  const [materials, setMaterials] = useState(printer.materials.join(", "));
+  const [nozzle, setNozzle] = useState(printer.nozzle_mm?.toString() ?? "");
+  const [vol, setVol] = useState({
+    x: printer.build_volume?.x_mm.toString() ?? "",
+    y: printer.build_volume?.y_mm.toString() ?? "",
+    z: printer.build_volume?.z_mm.toString() ?? "",
+  });
+  const [price, setPrice] = useState(printer.price_per_hour?.toString() ?? "");
+  const [city, setCity] = useState(printer.region?.city ?? "");
+  const [uf, setUf] = useState(printer.region?.state ?? "");
+  const [rows, setRows] = useState<DayRow[]>(toRows(printer.availability));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => setSaved(false), [name, model, description, materials, nozzle, vol, price, city, uf, rows]);
+
+  function body(published: boolean) {
+    const volume = vol.x && vol.y && vol.z ? { x_mm: Number(vol.x), y_mm: Number(vol.y), z_mm: Number(vol.z) } : null;
+    return {
+      name: name.trim(),
+      model: model.trim(),
+      description: description.trim(),
+      materials: materials.split(",").map((m) => m.trim()).filter(Boolean),
+      nozzle_mm: nozzle ? Number(nozzle.replace(",", ".")) : null,
+      build_volume: volume,
+      price_per_hour: price ? Number(price) : null,
+      region: city.trim() && uf.trim() ? { city: city.trim(), state: uf.trim() } : null,
+      availability: rows.flatMap((r, i) => (r.on ? [{ weekday: i, start: r.start, end: r.end }] : [])),
+      published,
+    };
+  }
+
+  async function save(published: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/printers/${printer.printer_id}`, { method: "PATCH", body: JSON.stringify(body(published)) });
+      setSaved(true);
+      onSaved();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const setRow = (i: number, patch: Partial<DayRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  return (
+    <Card>
+      <CardTitle aside={printer.published ? <span className="text-xs font-semibold text-emerald-700">publicada no marketplace</span> : <span className="text-xs text-slate-500">rascunho</span>}>
+        Dados da máquina
+      </CardTitle>
+      <div className="space-y-6 p-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nome no marketplace"><input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
+          <Field label="Modelo"><input value={model} onChange={(e) => setModel(e.target.value)} placeholder="Creality K1" className={inputClass} /></Field>
+          <Field label="Materiais" hint="Separe por vírgula."><input value={materials} onChange={(e) => setMaterials(e.target.value)} placeholder="PLA, PETG, ABS" className={inputClass} /></Field>
+          <Field label="Bico (mm)"><input value={nozzle} onChange={(e) => setNozzle(e.target.value)} placeholder="0,4" inputMode="decimal" className={inputClass} /></Field>
+        </div>
+        <Field label="Volume útil (mm)">
+          <div className="grid grid-cols-3 gap-2">
+            {(["x", "y", "z"] as const).map((axis) => (
+              <input key={axis} value={vol[axis]} onChange={(e) => setVol({ ...vol, [axis]: e.target.value.replace(/\D/g, "") })} placeholder={axis.toUpperCase()} inputMode="numeric" className={inputClass} />
+            ))}
+          </div>
+        </Field>
+        <Field label="Descrição"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={inputClass} placeholder="Acabamento, tolerâncias, observações…" /></Field>
+
+        <div className="grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-[1fr_2fr_80px]">
+          <Field label="Preço (créditos / hora)"><input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={inputClass} /></Field>
+          <Field label="Cidade"><input value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} /></Field>
+          <Field label="UF"><input value={uf} onChange={(e) => setUf(e.target.value.toUpperCase().slice(0, 2))} className={inputClass} /></Field>
+        </div>
+
+        <div className="border-t border-slate-100 pt-6">
+          <div className="text-xs font-semibold text-slate-700">Agenda semanal (horário de Brasília)</div>
+          <div className="mt-3 space-y-2">
+            {rows.map((r, i) => (
+              <div key={WEEKDAYS[i]} className="flex items-center gap-3">
+                <label className="flex w-28 items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={r.on} onChange={(e) => setRow(i, { on: e.target.checked })} className="h-4 w-4 rounded border-slate-300" />
+                  {WEEKDAYS[i]}
+                </label>
+                <select value={r.start} disabled={!r.on} onChange={(e) => setRow(i, { start: e.target.value })} className={`${inputClass} w-28 font-mono`}>
+                  {HALF_HOURS.slice(0, -1).map((h) => <option key={h}>{h}</option>)}
+                </select>
+                <span className="text-slate-400">até</span>
+                <select value={r.end} disabled={!r.on} onChange={(e) => setRow(i, { end: e.target.value })} className={`${inputClass} w-28 font-mono`}>
+                  {HALF_HOURS.slice(1).map((h) => <option key={h}>{h === "24:00" ? "24:00" : h}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <ErrorBox message={error} />
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5">
+          {saved && <span className="text-sm text-emerald-700">Salvo.</span>}
+          {printer.published ? (
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => save(false)}>Tirar do marketplace</Button>
+              <Button disabled={busy} onClick={() => save(true)}>Salvar</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" disabled={busy} onClick={() => save(false)}>Salvar rascunho</Button>
+              <Button disabled={busy} onClick={() => save(true)}>Salvar e publicar</Button>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---- status e reservas ------------------------------------------------------------------
+
+function LiveStatus({ printer }: { printer: Printer }) {
+  const s = printer.status;
+  const online = !!printer.last_seen && Date.now() - new Date(printer.last_seen).getTime() < 90_000;
+  const temp = (k: string) => {
+    const t = s?.temperatures[k];
+    return t?.actual != null ? `${t.actual.toFixed(0)}${t.target ? ` / ${t.target.toFixed(0)}` : ""} °C` : "—";
+  };
+  return (
+    <Card>
+      <CardTitle aside={<MachineBadge online={online} state={s?.state ?? null} />}>Agora</CardTitle>
+      <div className="grid grid-cols-2 gap-4 p-5 text-sm">
+        <div><div className="text-xs text-slate-500">Bico</div><div className="font-mono text-slate-900">{temp("tool0")}</div></div>
+        <div><div className="text-xs text-slate-500">Mesa</div><div className="font-mono text-slate-900">{temp("bed")}</div></div>
+        <div className="col-span-2">
+          <div className="text-xs text-slate-500">Trabalho</div>
+          {s?.job?.file_name && ["working", "paused"].includes(s.state) ? (
+            <>
+              <div className="truncate text-slate-900">{s.job.file_name}</div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full bg-blue-600" style={{ width: `${(s.job.progress * 100).toFixed(1)}%` }} />
+              </div>
+              <div className="mt-1 font-mono text-xs text-slate-500">{(s.job.progress * 100).toFixed(0)}%</div>
+            </>
+          ) : (
+            <div className="text-slate-400">nenhum</div>
+          )}
+        </div>
+        <div className="col-span-2 font-mono text-xs text-slate-400">{printer.adapter} · {printer.local_id}</div>
+      </div>
+    </Card>
+  );
+}
+
+function Received({ printerId }: { printerId: string }) {
+  const { data } = useResource<Reservation[]>(`/printers/${printerId}/reservations`, 10_000);
+  const list = [...(data ?? [])].sort((a, b) => b.start.localeCompare(a.start));
+  return (
+    <Card>
+      <CardTitle>Reservas recebidas</CardTitle>
+      {!data ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <div className="px-5 py-8 text-center text-sm text-slate-500">Nenhuma reserva ainda.</div>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {list.map((r) => (
+            <div key={r.reservation_id} className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="min-w-0">
+                <div className="font-mono text-sm text-slate-900">{fmtRange(r.start, r.end)}</div>
+                <div className="truncate text-xs text-slate-500">{r.file_name} · {credits(r.cost)}</div>
+              </div>
+              <ReservationBadge state={r.state} />
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}

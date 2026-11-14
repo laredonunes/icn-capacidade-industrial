@@ -76,13 +76,14 @@ class Store:
     def __init__(self, settings: Settings, session: Any = None) -> None:
         session = session or boto3.session.Session()
         region = session.region_name or "us-east-1"
-        self.db = session.client("dynamodb", region_name=region)
+        local = settings.aws_endpoint_url or None
+        self.db = session.client("dynamodb", region_name=region, endpoint_url=local)
         # SigV4 + endpoint regional: URLs pré-assinadas que funcionam fora de us-east-1
         self.s3 = session.client(
             "s3",
             region_name=region,
-            endpoint_url=f"https://s3.{region}.amazonaws.com",
-            config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+            endpoint_url=local or f"https://s3.{region}.amazonaws.com",
+            config=Config(signature_version="s3v4", s3={"addressing_style": "path" if local else "virtual"}),
         )
         self.settings = settings
         self.t = {name: settings.table(name) for name in TABLE_SCHEMAS}
@@ -517,9 +518,18 @@ TABLE_SCHEMAS = {
 
 def create_resources(settings: Settings, session: Any = None) -> None:
     session = session or boto3.session.Session()
-    dynamodb = session.client("dynamodb")
+    local = settings.aws_endpoint_url or None
+    dynamodb = session.client("dynamodb", endpoint_url=local)
     for name, schema in TABLE_SCHEMAS.items():
         dynamodb.create_table(TableName=settings.table(name), BillingMode="PAY_PER_REQUEST", **schema)
     region = session.region_name or "us-east-1"
     kwargs = {} if region == "us-east-1" else {"CreateBucketConfiguration": {"LocationConstraint": region}}
-    session.client("s3").create_bucket(Bucket=settings.gcode_bucket, **kwargs)
+    s3 = session.client("s3", endpoint_url=local)
+    s3.create_bucket(Bucket=settings.gcode_bucket, **kwargs)
+    if local:  # no S3 de verdade o CORS vem do Terraform
+        s3.put_bucket_cors(
+            Bucket=settings.gcode_bucket,
+            CORSConfiguration={
+                "CORSRules": [{"AllowedMethods": ["PUT", "GET"], "AllowedOrigins": list(settings.cors_origins), "AllowedHeaders": ["*"]}]
+            },
+        )

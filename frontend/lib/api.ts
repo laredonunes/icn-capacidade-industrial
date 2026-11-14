@@ -1,0 +1,173 @@
+"use client";
+
+import { useAuth } from "@clerk/nextjs";
+import { useCallback, useEffect, useState } from "react";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+
+// ---- tipos (espelham backend/src/icn_backend/models.py) -----------------------
+
+export type MachineKind = "printer_3d" | "cnc";
+export type MachineState = "offline" | "idle" | "working" | "paused" | "error";
+export type ReservationState = "booked" | "ready" | "dispatched" | "running" | "completed" | "cancelled" | "failed";
+
+export interface Region { city: string; state: string }
+export interface BuildVolume { x_mm: number; y_mm: number; z_mm: number }
+export interface Window { weekday: number; start: string; end: string }
+export interface Temperature { actual: number | null; target: number | null }
+export interface MachineStatus {
+  state: MachineState;
+  state_text: string;
+  temperatures: Record<string, Temperature>;
+  job: { file_name: string | null; progress: number; elapsed_s: number | null; remaining_s: number | null } | null;
+}
+
+export interface PublicPrinter {
+  printer_id: string;
+  name: string;
+  kind: MachineKind;
+  model: string;
+  build_volume: BuildVolume | null;
+  materials: string[];
+  nozzle_mm: number | null;
+  description: string;
+  price_per_hour: number;
+  region: Region;
+  availability: Window[];
+  online: boolean;
+  state: MachineState | null;
+}
+
+export interface Printer {
+  printer_id: string;
+  connector_id: string;
+  local_id: string;
+  name: string;
+  kind: MachineKind;
+  adapter: string;
+  model: string;
+  build_volume: BuildVolume | null;
+  materials: string[];
+  nozzle_mm: number | null;
+  description: string;
+  price_per_hour: number | null;
+  region: Region | null;
+  availability: Window[];
+  published: boolean;
+  status: MachineStatus | null;
+  last_seen: string | null;
+}
+
+export interface Connector { connector_id: string; name: string; created_at: string; last_seen: string | null; version: string | null }
+export interface ConnectorView { connector: Connector; online: boolean; printers: Printer[] }
+
+export interface Receipt {
+  receipt_id: string;
+  machine_id: string;
+  file_name: string;
+  file_sha256: string;
+  started_at: string;
+  finished_at: string;
+  duration_s: number;
+  outcome: "completed" | "cancelled" | "failed";
+  final_progress: number;
+  telemetry_samples: number;
+  receipt_sha256: string;
+}
+
+export interface Reservation {
+  reservation_id: string;
+  printer_id: string;
+  provider_id: string;
+  consumer_id: string;
+  start: string;
+  end: string;
+  cost: number;
+  state: ReservationState;
+  file_name: string;
+  file_size: number | null;
+  file_sha256: string | null;
+  cancel_requested: boolean;
+  receipt: Receipt | null;
+  receipt_valid: boolean | null;
+  receipt_problems: string[];
+  created_at: string;
+}
+
+export interface ReservationCreated { reservation: Reservation; upload_url: string; upload_expires_in_s: number }
+export interface Slot { start: string; end: string }
+export interface Wallet { user_id: string; balance: number; held: number }
+export interface LedgerEntry { entry_id: string; amount: number; kind: string; reference: string; created_at: string }
+export interface WalletView { wallet: Wallet; entries: LedgerEntry[] }
+export interface ReceiptCheck { reservation_id: string; printer_id: string; valid: boolean; problems: string[]; receipt: Receipt }
+
+// ---- chamadas -----------------------------------------------------------------
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Não foi possível falar com a plataforma. Verifique a conexão.");
+  }
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = typeof body.detail === "string" ? body.detail : Array.isArray(body.detail) ? body.detail.map((d: { msg: string }) => d.msg).join("; ") : `erro ${response.status}`;
+    throw new ApiError(response.status, detail);
+  }
+  return body as T;
+}
+
+/** Cliente da API com o token do Clerk (quando há sessão). */
+export function useApi() {
+  const { getToken } = useAuth();
+  return useCallback(
+    async <T,>(path: string, init: RequestInit = {}): Promise<T> => request<T>(path, init, await getToken()),
+    [getToken],
+  );
+}
+
+/** Carrega um recurso e recarrega quando `deps` mudam. `refresh()` busca de novo. */
+export function useResource<T>(path: string | null, intervalMs = 0) {
+  const api = useApi();
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    api<T>(path)
+      .then((value) => active && (setData(value), setError(null)))
+      .catch((err: Error) => active && setError(err.message))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [api, path, tick]);
+
+  useEffect(() => {
+    if (!intervalMs) return;
+    const id = setInterval(() => setTick((t) => t + 1), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+
+  return { data, error, loading, refresh: () => setTick((t) => t + 1) };
+}
+
+/** Envia o G-code direto para o S3 pela URL pré-assinada. */
+export async function uploadToUrl(url: string, file: File): Promise<void> {
+  const response = await fetch(url, { method: "PUT", body: file });
+  if (!response.ok) throw new ApiError(response.status, `falha no envio do arquivo (HTTP ${response.status})`);
+}

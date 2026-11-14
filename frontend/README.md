@@ -1,3 +1,42 @@
 # frontend
 
-A fazer. Consome a API do [conector](../connector/README.md).
+Site da plataforma: marketplace, reservas, carteira de créditos e área do fornecedor.
+Next.js 16 + Tailwind 4 + Clerk (login). Consome a API do [backend](../backend/README.md).
+
+| Página | Quem usa | O que faz |
+|---|---|---|
+| `/` | todos | apresentação |
+| `/marketplace` | consumidor | máquinas publicadas, filtros por UF, tipo, material, preço e online |
+| `/marketplace/[id]` | consumidor | detalhes, agenda livre em blocos de 30 min, reserva + envio do G-code |
+| `/reservas` | consumidor | acompanhamento, reenvio do arquivo, cancelamento, link do recibo |
+| `/carteira` | todos | saldo, compra de créditos (simulada) e extrato |
+| `/fornecedor` | fornecedor | conectores e máquinas, com status ao vivo |
+| `/fornecedor/impressoras/[id]` | fornecedor | preço, região, materiais, agenda semanal, publicar; reservas recebidas |
+| `/conectar?codigo=` | fornecedor | confirma o código mostrado pelo app do conector |
+| `/recibos/[id]` | público | prova de produção conferida pela plataforma |
+
+## Rodando local
+
+```bash
+# 1. backend local (DynamoDB/S3 falsos em memória) com dados de demonstração
+cd backend
+CLERK_PUBLISHABLE_KEY=pk_test_... uv run python scripts/dev_server.py --seed /tmp/icn-demo
+
+# 2. (opcional) conector com simuladores, para as máquinas da demo ficarem online
+cd connector
+ICN_HOME=/tmp/icn-demo uv run icn-connector agent
+
+# 3. site
+cd frontend
+cp .env.example .env.local   # preencha as chaves do Clerk
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+Para ver a área do fornecedor com as máquinas da demo, entre no site, pegue seu id
+em `http://127.0.0.1:8000/me` (com o token) ou no painel do Clerk e rode o backend
+com `--owner user_...`. Ou pareie um conector seu pelo app (`Conectar à conta`
+com o endereço `http://127.0.0.1:8000`).
+
+O visual segue a identidade proposta pela equipe: barra lateral escura, azul
+`blue-600` como destaque e as fontes Public Sans, Plus Jakarta Sans e JetBrains Mono.

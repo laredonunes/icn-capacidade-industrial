@@ -28,6 +28,7 @@ class Settings:
     pairing_ttl_s: int = 600
     online_after_s: int = 90  # impressora "online" se mandou heartbeat há menos que isso
     dispatch_early_s: int = 120  # conector pode baixar o job até 2 min antes do início
+    aws_endpoint_url: str = ""  # só no desenvolvimento local (moto); vazio = AWS de verdade
 
     def table(self, name: str) -> str:
         return f"{self.table_prefix}-{name}"
@@ -51,4 +52,5 @@ class Settings:
             cors_origins=origins,
             frontend_url=env("FRONTEND_URL", origins[0] if origins else cls.frontend_url).rstrip("/"),
             payments_mode=env("PAYMENTS_MODE", cls.payments_mode),
+            aws_endpoint_url=env("ICN_AWS_ENDPOINT_URL", ""),
         )

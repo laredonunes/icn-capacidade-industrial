@@ -59,3 +59,8 @@ GEMINI.md
 .roo/
 *.llm.md
 llm-history/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
