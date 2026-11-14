@@ -84,7 +84,7 @@ export default function MarketplacePage() {
 function PrinterCard({ printer: p }: { printer: PublicPrinter }) {
   const Icon = p.kind === "cnc" ? Wrench : PrinterIcon;
   return (
-    <Link href={`/marketplace/${p.printer_id}`} className="group flex flex-col rounded-xl border border-slate-200 bg-white transition-colors hover:border-blue-400">
+    <Link href={`/marketplace/maquina?id=${p.printer_id}`} className="group flex flex-col rounded-xl border border-slate-200 bg-white transition-colors hover:border-blue-400">
       <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-700">

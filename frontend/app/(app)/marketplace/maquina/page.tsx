@@ -1,10 +1,10 @@
 "use client";
 
-import { Show, SignInButton } from "@clerk/nextjs";
+import { Show, SignInButton } from "@clerk/react";
 import { ArrowLeft, FileUp, MapPin } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { Button, Card, CardTitle, ErrorBox, Loading, MachineBadge } from "@/components/ui";
 import {
   uploadToUrl,
@@ -17,8 +17,16 @@ import {
 } from "@/lib/api";
 import { credits, fmtTime, todaySP, WEEKDAYS } from "@/lib/format";
 
-export default function PrinterPage() {
-  const { id } = useParams<{ id: string }>();
+export default function Page() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <PrinterPage />
+    </Suspense>
+  );
+}
+
+function PrinterPage() {
+  const id = useSearchParams().get("id") ?? "";
   const { data: printer, error } = useResource<PublicPrinter>(`/marketplace/printers/${id}`, 30_000);
 
   if (error) return <ErrorBox message={error} />;

@@ -64,3 +64,4 @@ llm-history/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+out/

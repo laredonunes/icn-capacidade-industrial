@@ -1,19 +1,38 @@
 # frontend
 
 Site da plataforma: marketplace, reservas, carteira de créditos e área do fornecedor.
-Next.js 16 + Tailwind 4 + Clerk (login). Consome a API do [backend](../backend/README.md).
+Next.js 16 (exportado como site estático) + Tailwind 4 + Clerk (login no navegador).
+Consome a API do [backend](../backend/README.md).
+
+**No ar:** https://laredonunes.github.io/icn-capacidade-industrial/ (GitHub Pages,
+publicado pelo workflow `frontend-pages` a cada push na `main` que mexe em `frontend/`).
 
 | Página | Quem usa | O que faz |
 |---|---|---|
 | `/` | todos | apresentação |
 | `/marketplace` | consumidor | máquinas publicadas, filtros por UF, tipo, material, preço e online |
-| `/marketplace/[id]` | consumidor | detalhes, agenda livre em blocos de 30 min, reserva + envio do G-code |
+| `/marketplace/maquina/?id=` | consumidor | detalhes, agenda livre em blocos de 30 min, reserva + envio do G-code |
 | `/reservas` | consumidor | acompanhamento, reenvio do arquivo, cancelamento, link do recibo |
 | `/carteira` | todos | saldo, compra de créditos (simulada) e extrato |
 | `/fornecedor` | fornecedor | conectores e máquinas, com status ao vivo |
-| `/fornecedor/impressoras/[id]` | fornecedor | preço, região, materiais, agenda semanal, publicar; reservas recebidas |
+| `/fornecedor/impressora/?id=` | fornecedor | preço, região, materiais, agenda semanal, publicar; reservas recebidas |
 | `/conectar?codigo=` | fornecedor | confirma o código mostrado pelo app do conector |
-| `/recibos/[id]` | público | prova de produção conferida pela plataforma |
+| `/recibos/ver/?id=` | público | prova de produção conferida pela plataforma |
+
+## Publicação (GitHub Pages)
+
+O site é estático: não há servidor, todas as páginas rodam no navegador. Por isso as
+páginas com id usam `?id=` em vez de `/[id]`, e o Clerk usa só a chave pública.
+
+Variáveis do repositório (Settings › Secrets and variables › Actions › Variables):
+
+| Variável | Valor |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | chave pública do Clerk (`pk_test_...`) |
+| `NEXT_PUBLIC_API_URL` | URL da API, saída `api_url` do Terraform. Sem ela, o site procura a API local em `127.0.0.1:8000` |
+
+O backend precisa aceitar a origem `https://laredonunes.github.io` (já é o padrão
+de `cors_origins` no Terraform).
 
 ## Rodando local
 
@@ -28,7 +47,7 @@ ICN_HOME=/tmp/icn-demo uv run icn-connector agent
 
 # 3. site
 cd frontend
-cp .env.example .env.local   # preencha as chaves do Clerk
+cp .env.example .env.local   # preencha a chave pública do Clerk
 npm install
 npm run dev                  # http://localhost:3000
 ```

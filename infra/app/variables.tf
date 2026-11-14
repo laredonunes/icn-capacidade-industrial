@@ -16,13 +16,14 @@ variable "clerk_publishable_key" {
 variable "cors_origins" {
   type        = list(string)
   description = "Origens do frontend autorizadas (CORS, azp do Clerk e upload no S3)."
-  default     = ["http://localhost:3000"]
+  # GitHub Pages: a origem é só o domínio, sem o caminho do repositório
+  default = ["https://laredonunes.github.io", "http://localhost:3000"]
 }
 
 variable "frontend_url" {
   type        = string
   description = "URL do site; usada no link de pareamento do conector."
-  default     = "http://localhost:3000"
+  default     = "https://laredonunes.github.io/icn-capacidade-industrial"
 }
 
 variable "gcode_retention_days" {

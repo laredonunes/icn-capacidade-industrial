@@ -97,7 +97,8 @@ def main() -> int:
             "GCODE_BUCKET": "icn-local-gcode",
         }
     )
-    os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000")
+    os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000,http://localhost:4000,https://laredonunes.github.io")
+    os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
     os.environ.setdefault("CLERK_AUTHORIZED_PARTIES", os.environ["CORS_ORIGINS"])
     for var in ("AWS_PROFILE", "AWS_SESSION_TOKEN", "AWS_SHARED_CREDENTIALS_FILE"):
         os.environ.pop(var, None)

@@ -2,8 +2,8 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { RequireAuth } from "@/components/AppShell";
 import {
   Button,
@@ -26,14 +26,16 @@ export default function EditPrinterPage() {
         <ArrowLeft className="h-4 w-4" /> Minhas máquinas
       </Link>
       <RequireAuth reason="Entre para editar suas máquinas.">
-        <Content />
+        <Suspense fallback={<Loading />}>
+          <Content />
+        </Suspense>
       </RequireAuth>
     </>
   );
 }
 
 function Content() {
-  const { id } = useParams<{ id: string }>();
+  const id = useSearchParams().get("id") ?? "";
   const { data: printers, error, refresh } = useResource<Printer[]>("/printers/mine", 10_000);
   const printer = printers?.find((p) => p.printer_id === id);
   if (error) return <ErrorBox message={error} />;

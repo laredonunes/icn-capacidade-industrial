@@ -85,7 +85,7 @@ function Row({ r, highlight, onChange }: { r: Reservation; highlight: boolean; o
             {r.file_sha256 && <span className="ml-2 font-mono text-xs text-slate-400">sha256 {shortHash(r.file_sha256)}</span>}
           </div>
           {r.receipt && (
-            <Link href={`/recibos/${r.reservation_id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline">
+            <Link href={`/recibos/ver?id=${r.reservation_id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline">
               <ShieldCheck className="h-3.5 w-3.5" /> Recibo {r.receipt_valid ? "válido" : "inválido"} · {shortHash(r.receipt.receipt_sha256)}
             </Link>
           )}

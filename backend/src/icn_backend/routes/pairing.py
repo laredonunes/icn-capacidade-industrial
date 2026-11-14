@@ -28,7 +28,7 @@ def start(store: StoreDep, settings: SettingsDep) -> PairStart:
     return PairStart(
         device_code=device_code,
         user_code=user_code,
-        verification_url=f"{settings.frontend_url}/conectar?codigo={user_code}",
+        verification_url=f"{settings.frontend_url}/conectar/?codigo={user_code}",
         expires_in=settings.pairing_ttl_s,
         interval=POLL_INTERVAL_S,
     )

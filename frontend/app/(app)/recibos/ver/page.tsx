@@ -1,15 +1,24 @@
 "use client";
 
 import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { useResource, type ReceiptCheck } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
 
 const OUTCOME = { completed: "concluído", cancelled: "cancelado", failed: "falhou" };
 
-export default function ReceiptPage() {
-  const { id } = useParams<{ id: string }>();
+export default function Page() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <ReceiptPage />
+    </Suspense>
+  );
+}
+
+function ReceiptPage() {
+  const id = useSearchParams().get("id") ?? "";
   const { data, error } = useResource<ReceiptCheck>(`/public/receipts/${id}`);
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Loading />;

@@ -78,7 +78,7 @@ function PrinterRow({ p, online }: { p: Printer; online: boolean }) {
   const todo = missing(p);
   const job = p.status?.job;
   return (
-    <Link href={`/fornecedor/impressoras/${p.printer_id}`} className="flex flex-col gap-3 px-5 py-4 hover:bg-slate-50 md:flex-row md:items-center md:justify-between">
+    <Link href={`/fornecedor/impressora?id=${p.printer_id}`} className="flex flex-col gap-3 px-5 py-4 hover:bg-slate-50 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon className="h-4 w-4" /></div>
         <div className="min-w-0">

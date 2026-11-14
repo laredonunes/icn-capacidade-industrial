@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Public_Sans } from "next/font/google";
-import { ptBR } from "@clerk/localizations";
+import { ClerkClient } from "@/components/ClerkClient";
 import "./globals.css";
 
 const sans = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans" });
@@ -17,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <body className="bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
-        <ClerkProvider localization={ptBR}>{children}</ClerkProvider>
+        <ClerkClient>{children}</ClerkClient>
       </body>
     </html>
   );
