@@ -24,6 +24,16 @@ secrets/
 # Dados gerados pelo conector
 receipts/
 
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+infra/**/.build/
+backend_override.tf
+crash.log
+
 # Node
 node_modules/
 

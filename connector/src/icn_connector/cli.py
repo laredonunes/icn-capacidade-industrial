@@ -1,6 +1,7 @@
-"""Linha de comando: icn-connector serve | gui | status | run | verify | detect | probe."""
+"""Linha de comando: icn-connector gui | pair | agent | printers | serve | status | run | verify | detect | probe."""
 
 import argparse
+import dataclasses
 import asyncio
 import logging
 import sys
@@ -21,7 +22,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("file", type=Path)
     ver = sub.add_parser("verify", help="confere o hash/assinatura de um recibo JSON")
     ver.add_argument("receipt", type=Path)
-    sub.add_parser("gui", help="abre a tela de status")
+    sub.add_parser("gui", help="abre a tela do conector")
+    pr = sub.add_parser("pair", help="liga este conector à sua conta na plataforma")
+    pr.add_argument("--cloud-url", default="", help="endereço da API da plataforma")
+    sub.add_parser("unpair", help="desliga este conector da conta (apaga a chave local)")
+    sub.add_parser("agent", help="roda as impressoras do config.json e sincroniza com a plataforma (sem tela)")
+    sub.add_parser("printers", help="lista as impressoras do config.json")
     det = sub.add_parser("detect", help="descobre qual interface a impressora expõe")
     det.add_argument("host")
     prb = sub.add_parser("probe", help="mostra os campos que a Creality K1 (fábrica) envia na porta 9999")
@@ -44,6 +50,22 @@ def main(argv: list[str] | None = None) -> int:
             from icn_connector.gui.app import main as gui_main
 
             gui_main()
+            return 0
+        case "pair":
+            return asyncio.run(_pair(args.cloud_url))
+        case "unpair":
+            from icn_connector.config import delete_credentials
+
+            delete_credentials()
+            print("conector desligado da conta")
+            return 0
+        case "agent":
+            return _agent()
+        case "printers":
+            from icn_connector.config import CONFIG_PATH
+
+            for p in Settings.load(CONFIG_PATH).printers:
+                print(f"{p.local_id:24} {p.adapter:10} {p.address:22} {p.name}")
             return 0
         case "detect":
             from icn_connector.adapters.detect import detect
@@ -71,6 +93,65 @@ def main(argv: list[str] | None = None) -> int:
             print("VÁLIDO" if ok else "INVÁLIDO")
             return 0 if ok else 1
     return 2
+
+
+async def _pair(cloud_url: str) -> int:
+    from icn_connector.cloud import CloudError, pair
+    from icn_connector.config import CONFIG_PATH, save_credentials
+
+    settings = Settings.load(CONFIG_PATH)
+    url = (cloud_url or settings.cloud_url).rstrip("/")
+    if not url:
+        print("informe o endereço da plataforma: icn-connector pair --cloud-url https://...", file=sys.stderr)
+        return 2
+
+    def show(start: dict) -> None:
+        print(f"\nAbra {start['verification_url']}\ne confirme o código:  {start['user_code']}\n", flush=True)
+
+    try:
+        creds = await pair(url, show)
+    except CloudError as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    save_credentials(creds)
+    if settings.cloud_url != url:
+        dataclasses.replace(settings, cloud_url=url).save(CONFIG_PATH)
+    print(f"conector {creds.connector_id} ligado à conta")
+    return 0
+
+
+def _agent() -> int:
+    import secrets
+    import signal
+    import threading
+
+    from icn_connector.config import CONFIG_PATH, PrinterConfig, load_credentials
+    from icn_connector.runtime import Runtime
+
+    settings = Settings.load(CONFIG_PATH)
+    if not settings.receipt_secret:
+        settings = dataclasses.replace(settings, receipt_secret=secrets.token_hex(32))
+        settings.save(CONFIG_PATH)
+    if not settings.printers:
+        demo = PrinterConfig(local_id="simulador", name="Simulador", adapter="simulator")
+        settings = dataclasses.replace(settings, printers=(demo,))
+        settings.save(CONFIG_PATH)
+        print(f"nenhuma impressora em {CONFIG_PATH}; criei um simulador", file=sys.stderr)
+    creds = load_credentials()
+    if creds is None:
+        print("conector não está ligado a uma conta (rode `icn-connector pair`); só monitorando", file=sys.stderr)
+    runtime = Runtime()
+    runtime.start(settings, creds).result(timeout=30)
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    while not stop.wait(30):
+        cloud = runtime.cloud
+        if cloud is not None:
+            state = "online" if cloud.online else f"offline ({cloud.last_error})"
+            logging.getLogger("icn_connector.agent").info("plataforma: %s; recibos na fila: %d", state, len(cloud.pending))
+    runtime.shutdown()
+    return 0
 
 
 async def _status(settings: Settings) -> int:

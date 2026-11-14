@@ -1,19 +1,24 @@
 # icn-connector
 
-Agente que roda ao lado da máquina (impressora 3D ou CNC), expõe uma API HTTP
-padronizada para a plataforma e gera um **recibo verificável** de cada trabalho
-executado.
+Agente que roda ao lado das máquinas (impressoras 3D ou CNCs) do fornecedor. Ele
+liga as máquinas à conta na plataforma, recebe os trabalhos reservados e devolve
+um **recibo verificável** de cada um. É com esse recibo que a plataforma libera os
+créditos ao fornecedor.
 
 ```
- plataforma (backend)  ──HTTP──▶  icn-connector  ──adapter──▶  máquina
-                                   │                          ├─ simulator (sem hardware)
-                                   │                          ├─ moonraker (Klipper, K1 com root)
-                                   │                          ├─ creality  (K1 de fábrica, experimental)
-                                   │                          └─ octoprint (REST)
-                                   └─ receipts/<job_id>.json  (prova de execução)
+ plataforma (backend na AWS)  ◀──HTTPS──  icn-connector  ──adapter──▶  máquinas
+   pareamento, reservas,                   │  (várias)                ├─ simulator (sem hardware)
+   G-code no S3, pagamento                 │                          ├─ moonraker (Klipper, K1 com root)
+                                           │                          ├─ creality  (K1 de fábrica, experimental)
+                                           │                          └─ octoprint (REST)
+                                           └─ receipts/<id>.json  (prova de execução)
 ```
 
-## Tela de status (executável)
+O conector sempre inicia a conexão com a plataforma. Funciona atrás de roteador,
+sem abrir portas. Recibos que não puderam ser entregues ficam numa fila em disco
+(`cloud_outbox.json`) e são reenviados quando a internet volta.
+
+## App do conector (executável)
 
 Baixe o `ICN-Conector.exe` (Windows) ou `ICN-Conector` (Linux) em
 **Actions › connector-exe › Artifacts** ou na página de Releases do repositório e
@@ -27,25 +32,40 @@ uv run icn-connector-gui
 
 Na tela:
 
-1. Escolha o **Tipo** de conexão. O **Simulador** funciona sem hardware.
-2. Para uma impressora real, digite o **IP** e clique em **Detectar**. O conector
-   descobre se ela tem Moonraker, OctoPrint ou o firmware de fábrica da Creality e
-   preenche a porta.
-3. Clique em **Conectar**. O status atualiza a cada 2 s: estado, temperaturas,
-   progresso e tempo restante.
-4. **Enviar G-code…** inicia um trabalho. Ao final, o recibo aparece na lista e
-   pode ser verificado ou ter o hash copiado.
+1. **Conta na plataforma**: informe o endereço da plataforma e clique em
+   **Conectar à conta**. O app mostra um código e abre o site. Entre na sua conta,
+   confirme o código e pronto. A chave do conector fica em
+   `credentials.json`, com permissão só do seu usuário. **Desconectar** apaga a chave.
+2. **Impressoras**: **Adicionar…** abre o cadastro (nome, tipo de conexão, IP).
+   **Detectar** descobre se a impressora tem Moonraker, OctoPrint ou o firmware de
+   fábrica da Creality e preenche a porta. Cadastre quantas quiser. Na primeira
+   execução já vem um **Simulador**, que funciona sem hardware.
+3. Com o conector ligado à conta, as impressoras aparecem no site, na área do
+   fornecedor. Lá você completa preço por hora, região, materiais e agenda, e
+   publica no marketplace.
+4. No horário de cada reserva, o conector baixa o G-code, confere o SHA-256,
+   imprime e envia o recibo. Reservas aparecem com **[reserva]** na lista.
+5. **Impressora selecionada** mostra estado, temperaturas e progresso. Também dá
+   para enviar um G-code manualmente, pausar, retomar e cancelar.
 
-A configuração fica em `~/.icn-connector/config.json` (no Windows,
-`C:\Users\<você>\.icn-connector\`), junto com os recibos e o log
-`connector.log`. Na primeira execução o app gera um segredo próprio para assinar
-os recibos.
-
-Com **Expor API** marcado, a mesma API HTTP descrita abaixo fica disponível em
-`http://127.0.0.1:8080`.
+A configuração fica em `~/.icn-connector/` (no Windows,
+`C:\Users\<você>\.icn-connector\`): `config.json`, `credentials.json`, os
+recibos e o log `connector.log`. Na primeira execução o app gera um segredo
+próprio para assinar os recibos. A variável `ICN_HOME` troca essa pasta.
 
 > O Windows pode mostrar o aviso do SmartScreen porque o executável não é
 > assinado. Clique em *Mais informações › Executar assim mesmo*.
+
+### Sem tela (servidor, Raspberry Pi)
+
+Usa o mesmo `config.json` do app:
+
+```bash
+uv run icn-connector pair --cloud-url https://<api-da-plataforma>   # mostra o código
+uv run icn-connector printers                                       # lista as impressoras
+uv run icn-connector agent                                          # roda e sincroniza
+uv run icn-connector unpair
+```
 
 ### Gerando o executável
 
@@ -80,7 +100,9 @@ uv run icn-connector probe 192.168.0.50     # mostra tudo o que a K1 envia
 uv run icn-connector detect 192.168.0.50    # mostra quais interfaces respondem
 ```
 
-## Rodando pela linha de comando
+## Uma impressora só, pela linha de comando
+
+Para testes e desenvolvimento, configurada por variáveis de ambiente.
 
 Requer [uv](https://docs.astral.sh/uv/) e Python 3.12+.
 
@@ -112,7 +134,10 @@ uv run icn-connector verify receipts/<id>.json  # confere o recibo
    ```
 3. `uv run icn-connector status` deve mostrar `"state": "idle"`.
 
-## API
+## API local (opcional)
+
+A API abaixo serve para testes locais com `icn-connector serve`. A plataforma não
+usa: ela conversa com o conector pelo modo `agent`/app.
 
 | Método | Rota | O que faz |
 |---|---|---|

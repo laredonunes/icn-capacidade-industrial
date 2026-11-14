@@ -1,32 +1,43 @@
-"""Executa adapter, tracker e (opcionalmente) a API HTTP num event loop próprio,
-em uma thread separada. Usado pelo app gráfico, que roda na thread principal."""
+"""Executa as impressoras (adapter + tracker de cada uma) e a sincronização com a
+plataforma num event loop próprio, em outra thread. Usado pelo app gráfico (que
+roda na thread principal) e pelo modo `icn-connector agent`."""
 
 import asyncio
 import contextlib
 import logging
 import threading
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from concurrent.futures import Future
+from dataclasses import dataclass
 from typing import Any, TypeVar
 
-from icn_connector.adapters import build_adapter
+from icn_connector.adapters import MachineAdapter, build_printer_adapter
 from icn_connector.adapters.detect import Detected, detect
-from icn_connector.config import Settings
+from icn_connector.cloud import CloudClient, CloudPrinter, CloudSync, pair
+from icn_connector.config import Credentials, PrinterConfig, Settings
 from icn_connector.tracker import JobTracker
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+@dataclass
+class PrinterRuntime:
+    config: PrinterConfig
+    adapter: MachineAdapter | None = None
+    tracker: JobTracker | None = None
+    error: str | None = None  # configuração inválida (ex.: sem IP)
+
+
 class Runtime:
     def __init__(self) -> None:
         self.loop = asyncio.new_event_loop()
-        self.tracker: JobTracker | None = None
         self.settings: Settings | None = None
-        self.api_url: str | None = None
-        self.api_error: str | None = None
+        self.credentials: Credentials | None = None
+        self.printers: dict[str, PrinterRuntime] = {}
+        self.cloud: CloudSync | None = None
+        self._client: CloudClient | None = None
         self._tasks: list[asyncio.Task] = []
-        self._server: Any = None
         self._thread = threading.Thread(target=self._run_loop, name="icn-runtime", daemon=True)
         self._thread.start()
 
@@ -40,72 +51,76 @@ class Runtime:
 
     # ---- ciclo de vida -----------------------------------------------------
 
-    def start(self, settings: Settings) -> Future[None]:
-        return self.call(self._start(settings))
+    def start(self, settings: Settings, credentials: Credentials | None = None) -> Future[None]:
+        return self.call(self._start(settings, credentials))
 
-    async def _start(self, settings: Settings) -> None:
+    async def _start(self, settings: Settings, credentials: Credentials | None) -> None:
         await self._stop()
-        adapter = build_adapter(settings)
-        tracker = JobTracker(
-            adapter, settings.receipts_dir, poll_interval_s=settings.poll_interval_s, secret=settings.receipt_secret
-        )
-        self.tracker, self.settings = tracker, settings
-        self._tasks.append(asyncio.create_task(tracker.run(), name="tracker"))
-        if settings.serve_api:
-            await self._start_api(settings, tracker)
-
-    async def _start_api(self, settings: Settings, tracker: JobTracker) -> None:
-        import uvicorn
-
-        from icn_connector.api import create_app
-
-        config = uvicorn.Config(
-            create_app(settings, tracker=tracker), host=settings.host, port=settings.port, log_config=None
-        )
-        server = uvicorn.Server(config)
-        self._server = server
-
-        async def serve() -> None:
+        self.settings, self.credentials = settings, credentials
+        for config in settings.printer_list():
+            runtime = PrinterRuntime(config)
             try:
-                await server.serve()
-            except (SystemExit, OSError) as exc:  # uvicorn chama sys.exit se a porta estiver ocupada
-                self.api_error = f"não foi possível abrir a porta {settings.port} ({exc})"
+                runtime.adapter = build_printer_adapter(config)
+            except ValueError as exc:
+                runtime.error = str(exc)
+                self.printers[config.local_id] = runtime
+                continue
+            runtime.tracker = JobTracker(
+                runtime.adapter,
+                settings.receipts_dir,
+                poll_interval_s=settings.poll_interval_s,
+                secret=settings.receipt_secret,
+            )
+            self.printers[config.local_id] = runtime
+            self._tasks.append(asyncio.create_task(runtime.tracker.run(), name=f"tracker-{config.local_id}"))
 
-        self._tasks.append(asyncio.create_task(serve(), name="api"))
-        for _ in range(50):  # até 5 s para subir
-            if server.started or self.api_error:
-                break
-            await asyncio.sleep(0.1)
-        if server.started:
-            self.api_url = f"http://{settings.host}:{settings.port}"
-        elif not self.api_error:
-            self.api_error = "a API não respondeu a tempo"
+        if credentials and credentials.cloud_url:
+            self._client = CloudClient(credentials.cloud_url, credentials.connector_key)
+            cloud_printers = {
+                lid: CloudPrinter(p.config, p.tracker) for lid, p in self.printers.items() if p.tracker is not None
+            }
+            self.cloud = CloudSync(
+                self._client,
+                cloud_printers,
+                settings.receipts_dir.parent / "cloud_outbox.json",
+                interval_s=settings.cloud_interval_s,
+            )
+            self._tasks.append(asyncio.create_task(self.cloud.run(), name="cloud"))
 
     async def _stop(self) -> None:
-        if self._server is not None:
-            self._server.should_exit = True
         for task in self._tasks:
-            if task.get_name() != "api":
-                task.cancel()
+            task.cancel()
         for task in self._tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await asyncio.wait_for(task, timeout=5)
-        if self.tracker is not None:
+        for runtime in self.printers.values():
+            if runtime.adapter is not None:
+                with contextlib.suppress(Exception):
+                    await runtime.adapter.close()
+        if self._client is not None:
             with contextlib.suppress(Exception):
-                await self.tracker.adapter.close()
+                await self._client.close()
         self._tasks.clear()
-        self._server = None
-        self.tracker = None
-        self.api_url = None
-        self.api_error = None
+        self.printers = {}
+        self.cloud = None
+        self._client = None
 
     def shutdown(self) -> None:
         with contextlib.suppress(Exception):
-            self.call(self._stop()).result(timeout=8)
+            self.call(self._stop()).result(timeout=10)
         self.loop.call_soon_threadsafe(self.loop.stop)
         self._thread.join(timeout=2)
 
     # ---- utilidades --------------------------------------------------------
 
+    def tracker(self, local_id: str) -> JobTracker | None:
+        runtime = self.printers.get(local_id)
+        return runtime.tracker if runtime else None
+
     def detect(self, host: str) -> Future[list[Detected]]:
         return self.call(detect(host))
+
+    def pair(
+        self, cloud_url: str, on_code: Callable[[dict], None], cancelled: Callable[[], bool] = lambda: False
+    ) -> Future[Credentials]:
+        return self.call(pair(cloud_url, on_code, cancelled=cancelled))

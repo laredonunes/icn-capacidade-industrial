@@ -1,0 +1,259 @@
+"""Modelos da plataforma.
+
+Conta (Clerk) ─┬─ fornecedor: Conector ──< Impressora (agenda, preço, região)
+               └─ consumidor: Reserva (horário + G-code + recibo) e Carteira de créditos
+"""
+
+from datetime import datetime
+from enum import StrEnum
+
+from icn_connector.models import MachineKind, MachineStatus
+from icn_connector.proof import Receipt
+from pydantic import BaseModel, Field, field_validator
+
+# ---- fornecedor ------------------------------------------------------------
+
+
+class Connector(BaseModel):
+    connector_id: str
+    owner_id: str
+    name: str
+    created_at: datetime
+    last_seen: datetime | None = None
+    version: str | None = None
+
+
+class BuildVolume(BaseModel):
+    x_mm: int = Field(gt=0, le=5000)
+    y_mm: int = Field(gt=0, le=5000)
+    z_mm: int = Field(gt=0, le=5000)
+
+
+class Region(BaseModel):
+    city: str = Field(min_length=2, max_length=80)
+    state: str = Field(min_length=2, max_length=2, description="UF, ex.: SP")
+
+    @field_validator("state")
+    @classmethod
+    def upper(cls, value: str) -> str:
+        return value.upper()
+
+
+class Window(BaseModel):
+    """Janela semanal de disponibilidade, no fuso America/Sao_Paulo."""
+
+    weekday: int = Field(ge=0, le=6, description="0 = segunda ... 6 = domingo")
+    start: str = Field(pattern=r"^([01]\d|2[0-3]):[03]0$", description="HH:MM, múltiplo de 30 min")
+    end: str = Field(pattern=r"^(([01]\d|2[0-3]):[03]0|24:00)$")
+
+    @field_validator("end")
+    @classmethod
+    def after_start(cls, value: str, info) -> str:
+        start = info.data.get("start")
+        if start and value <= start:
+            raise ValueError("fim deve ser depois do início")
+        return value
+
+
+class Printer(BaseModel):
+    printer_id: str
+    connector_id: str
+    owner_id: str
+    local_id: str = Field(description="identificador da impressora dentro do conector")
+    name: str
+    kind: MachineKind
+    adapter: str
+    # detalhes que o dono completa (o conector preenche o que conseguir)
+    model: str = ""
+    build_volume: BuildVolume | None = None
+    materials: list[str] = Field(default_factory=list)
+    nozzle_mm: float | None = None
+    description: str = ""
+    price_per_hour: int | None = Field(None, description="créditos por hora")
+    region: Region | None = None
+    availability: list[Window] = Field(default_factory=list)
+    published: bool = False
+    # telemetria
+    status: MachineStatus | None = None
+    last_seen: datetime | None = None
+    created_at: datetime
+
+
+class PrinterUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+    model: str | None = Field(None, max_length=80)
+    build_volume: BuildVolume | None = None
+    materials: list[str] | None = Field(None, max_length=20)
+    nozzle_mm: float | None = Field(None, gt=0, le=5)
+    description: str | None = Field(None, max_length=1000)
+    price_per_hour: int | None = Field(None, ge=1, le=100_000)
+    region: Region | None = None
+    availability: list[Window] | None = Field(None, max_length=50)
+    published: bool | None = None
+
+
+class PublicPrinter(BaseModel):
+    """O que o consumidor vê na vitrine."""
+
+    printer_id: str
+    name: str
+    kind: MachineKind
+    model: str
+    build_volume: BuildVolume | None
+    materials: list[str]
+    nozzle_mm: float | None
+    description: str
+    price_per_hour: int
+    region: Region
+    availability: list[Window]
+    online: bool
+    state: str | None
+
+
+# ---- reservas --------------------------------------------------------------
+
+
+class ReservationState(StrEnum):
+    BOOKED = "booked"  # horário reservado, esperando o G-code
+    READY = "ready"  # G-code conferido, esperando o horário
+    DISPATCHED = "dispatched"  # conector baixou o arquivo
+    RUNNING = "running"
+    COMPLETED = "completed"  # recibo válido: créditos foram para o fornecedor
+    CANCELLED = "cancelled"  # créditos devolvidos
+    FAILED = "failed"  # falha ou recibo inválido: créditos devolvidos
+
+
+OPEN_STATES = {ReservationState.BOOKED, ReservationState.READY, ReservationState.DISPATCHED, ReservationState.RUNNING}
+AT_MACHINE = {ReservationState.DISPATCHED, ReservationState.RUNNING}
+
+
+class Reservation(BaseModel):
+    reservation_id: str
+    printer_id: str
+    connector_id: str
+    provider_id: str
+    consumer_id: str
+    start: datetime
+    end: datetime
+    cost: int = Field(description="créditos bloqueados na reserva")
+    state: ReservationState
+    file_name: str
+    file_size: int | None = None
+    file_sha256: str | None = None
+    cancel_requested: bool = False
+    receipt: Receipt | None = None
+    receipt_valid: bool | None = None
+    receipt_problems: list[str] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class ReservationCreate(BaseModel):
+    printer_id: str
+    start: datetime
+    end: datetime
+    file_name: str = Field(min_length=1, max_length=200, pattern=r"^[^/\\]+$")
+
+
+class ReservationCreated(BaseModel):
+    reservation: Reservation
+    upload_url: str
+    upload_expires_in_s: int
+
+
+class Slot(BaseModel):
+    start: datetime
+    end: datetime
+
+
+# ---- carteira --------------------------------------------------------------
+
+
+class Wallet(BaseModel):
+    user_id: str
+    balance: int = 0
+    held: int = Field(0, description="créditos bloqueados em reservas abertas")
+
+
+class LedgerEntry(BaseModel):
+    entry_id: str
+    user_id: str
+    amount: int
+    kind: str  # purchase | hold | refund | release | earn
+    reference: str
+    created_at: datetime
+
+
+class Purchase(BaseModel):
+    credits: int = Field(gt=0, le=10_000)
+
+
+# ---- pareamento do conector --------------------------------------------------
+
+
+class PairStart(BaseModel):
+    device_code: str = Field(description="segredo do conector; só ele conhece")
+    user_code: str = Field(description="código curto que a pessoa digita no site")
+    verification_url: str
+    expires_in: int
+    interval: int
+
+
+class PairConfirm(BaseModel):
+    user_code: str = Field(min_length=6, max_length=12)
+    name: str = Field("Meu conector", min_length=1, max_length=80)
+
+
+class PairPoll(BaseModel):
+    device_code: str
+
+
+class PairResult(BaseModel):
+    connector_id: str
+    connector_key: str = Field(description="entregue uma única vez")
+    owner_id: str
+
+
+# ---- API do conector ------------------------------------------------------------
+
+
+class AgentPrinter(BaseModel):
+    local_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    name: str = Field(min_length=1, max_length=80)
+    kind: MachineKind = MachineKind.PRINTER_3D
+    adapter: str = Field(max_length=32)
+    model: str = ""
+    build_volume: BuildVolume | None = None
+    nozzle_mm: float | None = None
+
+
+class AgentPrinterStatus(BaseModel):
+    local_id: str
+    status: MachineStatus
+
+
+class Heartbeat(BaseModel):
+    version: str | None = None
+    printers: list[AgentPrinterStatus] = Field(default_factory=list, max_length=50)
+
+
+class HeartbeatReply(BaseModel):
+    cancel_reservation_ids: list[str] = Field(default_factory=list)
+
+
+class AgentJob(BaseModel):
+    reservation_id: str
+    printer_id: str
+    printer_local_id: str
+    file_name: str
+    file_sha256: str
+    download_url: str
+    ends_at: datetime
+
+
+class ReceiptCheck(BaseModel):
+    reservation_id: str
+    printer_id: str
+    valid: bool
+    problems: list[str]
+    receipt: Receipt

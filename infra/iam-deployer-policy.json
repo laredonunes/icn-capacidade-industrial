@@ -1,0 +1,70 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RolesDaAplicacao",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole"
+      ],
+      "Resource": "arn:aws:iam::017851678763:role/icn-*"
+    },
+    {
+      "Sid": "PassarRoleSoParaLambda",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::017851678763:role/icn-*",
+      "Condition": {
+        "StringEquals": { "iam:PassedToService": "lambda.amazonaws.com" }
+      }
+    },
+    {
+      "Sid": "OrcamentoDeCusto",
+      "Effect": "Allow",
+      "Action": [
+        "budgets:ViewBudget",
+        "budgets:ModifyBudget",
+        "budgets:ListTagsForResource",
+        "budgets:TagResource",
+        "budgets:UntagResource"
+      ],
+      "Resource": "arn:aws:budgets::017851678763:budget/icn-*"
+    },
+    {
+      "Sid": "RecursosDaAplicacao",
+      "Effect": "Allow",
+      "Action": ["s3:*", "dynamodb:*", "lambda:*", "logs:*"],
+      "Resource": [
+        "arn:aws:s3:::icn-*",
+        "arn:aws:s3:::icn-*/*",
+        "arn:aws:dynamodb:sa-east-1:017851678763:table/icn-*",
+        "arn:aws:lambda:sa-east-1:017851678763:function:icn-*",
+        "arn:aws:logs:sa-east-1:017851678763:log-group:/aws/lambda/icn-*"
+      ]
+    },
+    {
+      "Sid": "ApiGateway",
+      "Effect": "Allow",
+      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE", "apigateway:TagResource"],
+      "Resource": "arn:aws:apigateway:sa-east-1::/*"
+    },
+    {
+      "Sid": "LeiturasGlobais",
+      "Effect": "Allow",
+      "Action": ["logs:DescribeLogGroups", "lambda:ListFunctions", "dynamodb:ListTables", "s3:ListAllMyBuckets", "sts:GetCallerIdentity"],
+      "Resource": "*"
+    }
+  ]
+}

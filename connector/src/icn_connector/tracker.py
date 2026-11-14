@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -38,11 +39,13 @@ class JobTracker:
         *,
         poll_interval_s: float = 2.0,
         secret: str = "",
+        on_receipt: Callable[[Receipt], None] | None = None,
     ) -> None:
         self.adapter = adapter
         self.receipts_dir = receipts_dir
         self.poll_interval_s = poll_interval_s
         self.secret = secret
+        self.on_receipt = on_receipt  # ex.: envio do recibo para a plataforma
         self.current: ActiveJob | None = None
         self.last_status: MachineStatus | None = None
         self._lock = asyncio.Lock()
@@ -50,7 +53,9 @@ class JobTracker:
 
     # ---- comandos ----------------------------------------------------------
 
-    async def submit(self, file_name: str, content: bytes) -> ActiveJob:
+    async def submit(self, file_name: str, content: bytes, job_id: str | None = None) -> ActiveJob:
+        """Inicia um job. `job_id` vem do backend quando o pedido chega pela nuvem;
+        ele vira o receipt_id, ligando o recibo ao pedido."""
         async with self._lock:
             if self.current is not None:
                 raise AdapterError(f"já existe um job em andamento ({self.current.job_id})")
@@ -59,7 +64,7 @@ class JobTracker:
                 raise AdapterError(f"máquina não está pronta (estado: {status.state})")
             await self.adapter.start_job(file_name, content)
             self.current = ActiveJob(
-                job_id=uuid4().hex,
+                job_id=job_id or uuid4().hex,
                 file_name=file_name,
                 file_sha256=sha256_hex(content),
                 started_at=utcnow(),
@@ -143,6 +148,11 @@ class JobTracker:
         path.write_text(receipt.model_dump_json(indent=2))
         log.info("job %s terminou (%s). recibo %s", job.job_id, outcome, receipt.receipt_sha256)
         self.current = None
+        if self.on_receipt is not None:
+            try:
+                self.on_receipt(receipt)
+            except Exception:  # o recibo já está salvo em disco; não derruba o tracker
+                log.exception("falha no callback do recibo %s", receipt.receipt_id)
         return receipt
 
     async def run(self) -> None:
