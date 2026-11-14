@@ -98,9 +98,12 @@ def test_unreachable_printer_is_offline():
     async def scenario():
         adapter = CrealityAdapter("k1", "127.0.0.1", 1, reconnect_s=0.05)
         try:
-            await adapter.status()
-            await asyncio.sleep(0.3)
-            status = await adapter.status()
+            # no Windows a recusa de conexão leva ~2 s (o SO repete o SYN)
+            for _ in range(200):
+                status = await adapter.status()
+                if "sem conexão" in status.state_text:
+                    break
+                await asyncio.sleep(0.05)
             assert status.state is MachineState.OFFLINE
             assert "sem conexão" in status.state_text
             with pytest.raises(AdapterError):
