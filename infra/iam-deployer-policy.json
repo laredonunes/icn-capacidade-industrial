@@ -57,7 +57,7 @@
     {
       "Sid": "ApiGateway",
       "Effect": "Allow",
-      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE", "apigateway:TagResource"],
+      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE"],
       "Resource": "arn:aws:apigateway:sa-east-1::/*"
     },
     {

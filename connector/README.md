@@ -32,7 +32,7 @@ uv run icn-connector-gui
 
 Na tela:
 
-1. **Conta na plataforma**: informe o endereço da plataforma e clique em
+1. **Conta na plataforma**: o endereço da plataforma já vem preenchido. Clique em
    **Conectar à conta**. O app mostra um código e abre o site. Entre na sua conta,
    confirme o código e pronto. A chave do conector fica em
    `credentials.json`, com permissão só do seu usuário. **Desconectar** apaga a chave.
@@ -61,7 +61,7 @@ próprio para assinar os recibos. A variável `ICN_HOME` troca essa pasta.
 Usa o mesmo `config.json` do app:
 
 ```bash
-uv run icn-connector pair --cloud-url https://<api-da-plataforma>   # mostra o código
+uv run icn-connector pair                                           # mostra o código
 uv run icn-connector printers                                       # lista as impressoras
 uv run icn-connector agent                                          # roda e sincroniza
 uv run icn-connector unpair

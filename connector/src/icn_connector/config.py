@@ -20,7 +20,8 @@ from icn_connector.models import MachineKind
 APP_DIR = Path(os.environ.get("ICN_HOME", Path.home() / ".icn-connector"))
 CONFIG_PATH = APP_DIR / "config.json"
 CREDENTIALS_PATH = APP_DIR / "credentials.json"
-DEFAULT_CLOUD_URL = os.environ.get("ICN_CLOUD_URL", "")
+# API da plataforma em produção (saída api_url do Terraform). ICN_CLOUD_URL troca, ex.: API local.
+DEFAULT_CLOUD_URL = os.environ.get("ICN_CLOUD_URL", "https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com")
 
 DEFAULT_PORTS = {"simulator": 0, "moonraker": 7125, "creality": 9999, "octoprint": 80}
 
@@ -169,9 +170,11 @@ class Settings:
     def load(cls, path: Path = CONFIG_PATH) -> "Settings":
         if path.exists():
             try:
-                return cls.from_json(path.read_text())
+                loaded = cls.from_json(path.read_text())
             except (ValueError, TypeError, KeyError):
                 pass  # arquivo corrompido: volta ao padrão
+            else:  # config de versões antigas, sem endereço da plataforma
+                return loaded if loaded.cloud_url else dataclasses.replace(loaded, cloud_url=DEFAULT_CLOUD_URL)
         return cls(receipts_dir=path.parent / "receipts")
 
     def save(self, path: Path = CONFIG_PATH) -> None:

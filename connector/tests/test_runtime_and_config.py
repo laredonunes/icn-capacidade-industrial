@@ -87,3 +87,13 @@ def test_runtime_runs_several_printers(tmp_path, gcode):
         assert set(runtime.printers) == {"a"}
     finally:
         runtime.shutdown()
+
+
+def test_old_config_without_cloud_url_gets_default(tmp_path):
+    from icn_connector.config import DEFAULT_CLOUD_URL
+
+    path = tmp_path / "config.json"
+    path.write_text('{"cloud_url": "", "printers": []}')
+    assert Settings.load(path).cloud_url == DEFAULT_CLOUD_URL
+    path.write_text('{"cloud_url": "http://127.0.0.1:8000"}')
+    assert Settings.load(path).cloud_url == "http://127.0.0.1:8000"

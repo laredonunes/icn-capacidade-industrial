@@ -27,6 +27,13 @@ provider "aws" {
   }
 }
 
+# Sem tags padrão: o stage do API Gateway marca as tags com apigateway:TagResource,
+# ação que o editor de políticas do console não aceita (ver iam-deployer-policy.json).
+provider "aws" {
+  alias  = "untagged"
+  region = var.region
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -246,6 +253,7 @@ resource "aws_apigatewayv2_route" "default" {
 }
 
 resource "aws_apigatewayv2_stage" "default" {
+  provider    = aws.untagged
   api_id      = aws_apigatewayv2_api.http.id
   name        = "$default"
   auto_deploy = true
