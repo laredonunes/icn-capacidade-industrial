@@ -27,7 +27,7 @@ não tem como confirmar que o trabalho foi executado como combinado.
 
 | Pasta | Conteúdo | Estado |
 |---|---|---|
-| [`connector/`](connector/) | agente da máquina (Python): adapters, API e recibos | ✅ simulador + OctoPrint |
+| [`connector/`](connector/) | agente da máquina (Python): adapters, API e recibos | ✅ tela de status (.exe), simulador, Creality K1, Klipper, OctoPrint |
 | [`backend/`](backend/) | plataforma: cadastro de máquinas, fila de pedidos | a fazer |
 | [`contracts/`](contracts/) | registro on-chain dos recibos / token de capacidade | a fazer |
 | [`frontend/`](frontend/) | painel de máquinas e pedidos | a fazer |

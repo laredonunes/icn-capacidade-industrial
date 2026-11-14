@@ -1,4 +1,4 @@
-"""Linha de comando: icn-connector serve | status | run ARQUIVO | verify RECIBO."""
+"""Linha de comando: icn-connector serve | gui | status | run | verify | detect | probe."""
 
 import argparse
 import asyncio
@@ -21,6 +21,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("file", type=Path)
     ver = sub.add_parser("verify", help="confere o hash/assinatura de um recibo JSON")
     ver.add_argument("receipt", type=Path)
+    sub.add_parser("gui", help="abre a tela de status")
+    det = sub.add_parser("detect", help="descobre qual interface a impressora expõe")
+    det.add_argument("host")
+    prb = sub.add_parser("probe", help="mostra os campos que a Creality K1 (fábrica) envia na porta 9999")
+    prb.add_argument("host")
+    prb.add_argument("--seconds", type=float, default=5.0)
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -33,6 +39,27 @@ def main(argv: list[str] | None = None) -> int:
             from icn_connector.api import create_app
 
             uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
+            return 0
+        case "gui":
+            from icn_connector.gui.app import main as gui_main
+
+            gui_main()
+            return 0
+        case "detect":
+            from icn_connector.adapters.detect import detect
+
+            found = asyncio.run(detect(args.host))
+            for d in found:
+                print(f"{d.adapter:10} porta {d.port:5}  {d.detail}")
+            if not found:
+                print(f"nada encontrado em {args.host}", file=sys.stderr)
+            return 0 if found else 1
+        case "probe":
+            import json
+
+            from icn_connector.adapters.creality import probe
+
+            print(json.dumps(asyncio.run(probe(args.host, seconds=args.seconds)), indent=2, ensure_ascii=False))
             return 0
         case "status":
             return asyncio.run(_status(settings))

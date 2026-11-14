@@ -7,11 +7,80 @@ executado.
 ```
  plataforma (backend)  ──HTTP──▶  icn-connector  ──adapter──▶  máquina
                                    │                          ├─ simulator (sem hardware)
-                                   │                          └─ OctoPrint (REST)
+                                   │                          ├─ moonraker (Klipper, K1 com root)
+                                   │                          ├─ creality  (K1 de fábrica, experimental)
+                                   │                          └─ octoprint (REST)
                                    └─ receipts/<job_id>.json  (prova de execução)
 ```
 
-## Rodando
+## Tela de status (executável)
+
+Baixe o `ICN-Conector.exe` (Windows) ou `ICN-Conector` (Linux) em
+**Actions › connector-exe › Artifacts** ou na página de Releases do repositório e
+abra. Para rodar a partir do código:
+
+```bash
+cd connector
+uv sync
+uv run icn-connector-gui
+```
+
+Na tela:
+
+1. Escolha o **Tipo** de conexão. O **Simulador** funciona sem hardware.
+2. Para uma impressora real, digite o **IP** e clique em **Detectar**. O conector
+   descobre se ela tem Moonraker, OctoPrint ou o firmware de fábrica da Creality e
+   preenche a porta.
+3. Clique em **Conectar**. O status atualiza a cada 2 s: estado, temperaturas,
+   progresso e tempo restante.
+4. **Enviar G-code…** inicia um trabalho. Ao final, o recibo aparece na lista e
+   pode ser verificado ou ter o hash copiado.
+
+A configuração fica em `~/.icn-connector/config.json` (no Windows,
+`C:\Users\<você>\.icn-connector\`), junto com os recibos e o log
+`connector.log`. Na primeira execução o app gera um segredo próprio para assinar
+os recibos.
+
+Com **Expor API** marcado, a mesma API HTTP descrita abaixo fica disponível em
+`http://127.0.0.1:8080`.
+
+> O Windows pode mostrar o aviso do SmartScreen porque o executável não é
+> assinado. Clique em *Mais informações › Executar assim mesmo*.
+
+### Gerando o executável
+
+```bash
+uv sync --group build
+uv run python packaging/build.py     # saída em connector/dist/
+```
+
+O PyInstaller só gera executável para o sistema em que roda. O `.exe` do Windows é
+gerado pelo workflow `connector-exe` a cada push na `main`, e é anexado a um
+Release quando há uma tag `v*`.
+
+## Creality K1
+
+A K1 roda o Creality OS, que é baseado em Klipper. Há dois caminhos:
+
+| Modo | Adapter | O que funciona |
+|---|---|---|
+| **Root + Moonraker** (recomendado) | `moonraker`, porta 7125 | status, envio de G-code, pausar/retomar/cancelar |
+| **Firmware de fábrica** | `creality`, porta 9999 | status e pausar/retomar/cancelar. **Não envia arquivos.** |
+
+O root é habilitado na própria tela da K1 (*Configurações › Root*, em firmwares
+recentes). Depois é preciso instalar o Moonraker, por exemplo com o
+[Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script).
+
+O adapter `creality` é **experimental**: o protocolo da porta 9999 não é
+documentado pela Creality, e os nomes dos campos vêm de projetos da comunidade.
+Antes de confiar nele, rode o comando abaixo com a K1 imprimindo e confira os campos:
+
+```bash
+uv run icn-connector probe 192.168.0.50     # mostra tudo o que a K1 envia
+uv run icn-connector detect 192.168.0.50    # mostra quais interfaces respondem
+```
+
+## Rodando pela linha de comando
 
 Requer [uv](https://docs.astral.sh/uv/) e Python 3.12+.
 
@@ -82,7 +151,7 @@ Ao fim de cada job (concluído, cancelado ou com falha) o conector grava
 2. Registre em `adapters/__init__.py` (`ADAPTERS` e `build_adapter`).
 3. Escreva testes com `httpx.MockTransport` (veja `tests/test_octoprint.py`).
 
-Candidatos: Klipper/Moonraker, Bambu Lab (MQTT local), PrusaLink e GRBL (serial).
+Candidatos: Bambu Lab (MQTT local), PrusaLink e GRBL (serial, para CNC).
 
 ## Testes
 

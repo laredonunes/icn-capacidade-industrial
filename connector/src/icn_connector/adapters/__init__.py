@@ -1,10 +1,14 @@
 from icn_connector.adapters.base import AdapterError, MachineAdapter
+from icn_connector.adapters.creality import CrealityAdapter
+from icn_connector.adapters.moonraker import MoonrakerAdapter
 from icn_connector.adapters.octoprint import OctoPrintAdapter
 from icn_connector.adapters.simulator import SimulatorAdapter
 from icn_connector.config import Settings
 
 ADAPTERS: dict[str, type[MachineAdapter]] = {
     SimulatorAdapter.name: SimulatorAdapter,
+    MoonrakerAdapter.name: MoonrakerAdapter,
+    CrealityAdapter.name: CrealityAdapter,
     OctoPrintAdapter.name: OctoPrintAdapter,
 }
 
@@ -25,7 +29,29 @@ def build_adapter(settings: Settings) -> MachineAdapter:
                 settings.octoprint_api_key,
                 settings.machine_kind,
             )
+        case "moonraker":
+            return MoonrakerAdapter(
+                settings.machine_id,
+                settings.moonraker_url,
+                settings.moonraker_api_key,
+                settings.machine_kind,
+            )
+        case "creality":
+            if not settings.creality_host:
+                raise ValueError("informe o IP da impressora Creality")
+            return CrealityAdapter(
+                settings.machine_id, settings.creality_host, settings.creality_port, settings.machine_kind
+            )
     raise ValueError(f"adapter desconhecido: {settings.adapter!r}. Opções: {', '.join(ADAPTERS)}")
 
 
-__all__ = ["ADAPTERS", "AdapterError", "MachineAdapter", "OctoPrintAdapter", "SimulatorAdapter", "build_adapter"]
+__all__ = [
+    "ADAPTERS",
+    "AdapterError",
+    "CrealityAdapter",
+    "MachineAdapter",
+    "MoonrakerAdapter",
+    "OctoPrintAdapter",
+    "SimulatorAdapter",
+    "build_adapter",
+]

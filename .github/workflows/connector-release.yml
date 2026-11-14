@@ -1,0 +1,48 @@
+name: connector-exe
+
+# Gera o executável da tela de status para Windows e Linux.
+# - todo push na main que mexa no conector: executáveis ficam em "Artifacts" do run
+# - tag v* (ex.: v0.2.0): executáveis anexados a um Release do GitHub
+on:
+  push:
+    branches: [main]
+    paths: ["connector/**", ".github/workflows/connector-release.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: ICN-Conector-windows
+          - os: ubuntu-latest
+            artifact: ICN-Conector-linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: connector
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --group build --python "${{ steps.py.outputs.python-path }}"
+      - run: uv run pytest -q
+      - run: uv run python packaging/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: connector/dist/*
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: connector/dist/*

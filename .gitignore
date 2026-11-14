@@ -1,9 +1,51 @@
+# Python
 .venv/
+venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-.idea/
-.env
-receipts/
 dist/
+build/
+*.spec
+
+# IDE
+.idea/
+.vscode/
+
+# Segredos e configuração local
+secret/
+secrets/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dados gerados pelo conector
+receipts/
+
+# Node
 node_modules/
+
+# Contexto e histórico de desenvolvimento com LLM
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.codex/
+.aider*
+.continue/
+.specstory/
+.copilot/
+.github/copilot-instructions.md
+.clinerules
+.roo/
+*.llm.md
+llm-history/

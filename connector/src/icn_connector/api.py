@@ -30,17 +30,26 @@ class VerifyResult(BaseModel):
     valid: bool
 
 
-def create_app(settings: Settings, adapter: MachineAdapter | None = None) -> FastAPI:
-    adapter = adapter or build_adapter(settings)
-    tracker = JobTracker(
-        adapter,
-        settings.receipts_dir,
-        poll_interval_s=settings.poll_interval_s,
-        secret=settings.receipt_secret,
-    )
+def create_app(
+    settings: Settings, adapter: MachineAdapter | None = None, tracker: JobTracker | None = None
+) -> FastAPI:
+    """Cria a API. Se `tracker` for passado (app gráfico), quem chamou cuida do
+    loop de monitoramento e do ciclo de vida do adapter."""
+    owns_tracker = tracker is None
+    if tracker is None:
+        tracker = JobTracker(
+            adapter or build_adapter(settings),
+            settings.receipts_dir,
+            poll_interval_s=settings.poll_interval_s,
+            secret=settings.receipt_secret,
+        )
+    adapter = tracker.adapter
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if not owns_tracker:
+            yield
+            return
         task = asyncio.create_task(tracker.run())
         try:
             yield

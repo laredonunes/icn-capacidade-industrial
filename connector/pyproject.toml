@@ -10,13 +10,18 @@ dependencies = [
     "httpx>=0.27",
     "python-multipart>=0.0.9",
     "uvicorn>=0.30",
+    "websockets>=13",
 ]
 
 [project.scripts]
 icn-connector = "icn_connector.cli:main"
 
+[project.gui-scripts]
+icn-connector-gui = "icn_connector.gui.app:main"
+
 [dependency-groups]
 dev = ["pytest>=8"]
+build = ["pyinstaller>=6.10"]
 
 [build-system]
 requires = ["hatchling"]
