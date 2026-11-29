@@ -1,11 +1,12 @@
 # Dependabot: PRs quando sai versão nova das ações dos workflows e das
-# bibliotecas do backend (uv) e do site (npm).
+# bibliotecas do backend e do conector (uv) e do site (npm).
 # Todo dia 1. Versões menores e correções vêm juntas num PR por área, para não
 # encher a fila; versões principais novas vêm em PR à parte, porque costumam
 # ter mudança incompatível (ex.: o setup-uv deixou de publicar a tag "v10"),
 # então vale ler as notas antes do merge.
-# Os PRs rodam os testes: backend (pytest) e site (tsc + build), pelos
-# gatilhos de pull_request dos workflows backend e frontend-pages.
+# Os PRs rodam os testes: backend (pytest), conector (pytest e build dos
+# executáveis) e site (tsc + build), pelos gatilhos de pull_request dos
+# workflows backend, connector, connector-exe e frontend-pages.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -33,6 +34,20 @@ updates:
       prefix: "Backend"
     groups:
       backend-menores:
+        update-types: [minor, patch]
+
+  # inclui o PyInstaller (grupo build), que gera os executáveis
+  - package-ecosystem: uv
+    directory: /connector
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Conector"
+    groups:
+      conector-menores:
         update-types: [minor, patch]
 
   - package-ecosystem: npm

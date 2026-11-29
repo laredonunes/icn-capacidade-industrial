@@ -3,11 +3,14 @@ name: connector-exe
 # Gera o executável da tela de status para Windows e Linux.
 # - todo push na main que mexa no conector: executáveis ficam em "Artifacts" do run
 # - tag v* (ex.: v0.2.0): executáveis anexados a um Release do GitHub
+# - pull request (ex.: Dependabot): só confere que o executável ainda é gerado
 on:
   push:
     branches: [main]
     paths: ["connector/**", ".github/workflows/connector-release.yml"]
     tags: ["v*"]
+  pull_request:
+    paths: ["connector/**", ".github/workflows/connector-release.yml"]
   workflow_dispatch:
 
 permissions:
