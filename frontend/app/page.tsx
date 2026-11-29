@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarClock, Cpu, Download, Layers, ReceiptText, ShieldCheck, Store, Wallet } from "lucide-react";
 import Link from "next/link";
+import { FaqChat } from "@/components/FaqChat";
 
 const STEPS_CONSUMER = [
   { Icon: Store, title: "Escolha a máquina", text: "Filtre por cidade, material, tipo e preço por hora." },
@@ -33,7 +34,7 @@ export default function Home() {
             </nav>
           </div>
 
-          <div className="grid gap-12 py-16 lg:grid-cols-[1.2fr_1fr] lg:py-24">
+          <div className="grid gap-8 py-16 lg:grid-cols-[1.2fr_1fr_1fr] lg:py-24">
             <div>
               <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight tracking-tight lg:text-5xl">
                 Horas ociosas de impressoras 3D e CNCs, reservadas como um delivery.
@@ -70,6 +71,7 @@ export default function Home() {
                 antes de pagar o fornecedor. Se algo não confere, os créditos voltam para quem reservou.
               </p>
             </div>
+            <FaqChat />
           </div>
         </div>
       </section>
