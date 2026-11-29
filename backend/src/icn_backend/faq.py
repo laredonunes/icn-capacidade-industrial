@@ -38,7 +38,9 @@ Como funciona para quem precisa de uma peça (consumidor):
 - No fim, o conector gera um recibo (prova de produção) com o hash do arquivo e da telemetria; qualquer
   pessoa confere o recibo pelo link público. Recibo válido de impressão concluída paga o fornecedor.
   Falha, cancelamento, recibo inválido ou horário perdido devolvem os créditos a quem reservou.
-- Dá para cancelar a reserva antes de a impressão começar, com devolução dos créditos.
+- Dá para cancelar a reserva até a impressão terminar, e os créditos voltam: antes de começar, na hora;
+  durante a impressão, a máquina recebe o pedido, para e os créditos voltam quando o conector confirma.
+  Só uma impressão concluída com recibo válido paga o fornecedor.
 
 Como funciona para quem tem a máquina (fornecedor):
 - Baixa o conector (Windows .exe ou Linux, na página de releases do GitHub), um app que roda ao lado da
