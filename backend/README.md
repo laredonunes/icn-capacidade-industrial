@@ -46,7 +46,8 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | fornecedor | `PATCH` · `DELETE /connectors/{id}` | renomeia · remove |
 | fornecedor | `GET /printers/mine` · `PATCH /printers/{id}` | suas impressoras · completa os dados, agenda e publica |
 | fornecedor | `DELETE /printers/{id}` · `GET /printers/{id}/reservations` | remove · agenda de reservas recebidas |
-| consumidor | `POST /reservations` | reserva o horário, bloqueia os créditos e devolve a URL de upload |
+| consumidor | `POST /uploads` · `POST /uploads/{id}/check` | envia o G-code antes de reservar · confere contra a impressora (cabe na mesa? tempo e blocos de 30 min a reservar) |
+| consumidor | `POST /reservations` | reserva o horário e bloqueia os créditos; com `upload_id`, confere o arquivo contra o horário antes e a reserva nasce pronta; sem ele, devolve a URL de upload |
 | consumidor | `POST /reservations/{id}/submit` | depois do upload: lê o G-code (tempo estimado, tamanho da peça) e recusa com 422 se não cabe na mesa ou no horário |
 | consumidor | `POST /reservations/{id}/upload-url` | nova URL de upload, se a primeira expirou |
 | ambos | `GET /reservations` · `GET /reservations/{id}` · `POST .../cancel` | acompanhar e cancelar |

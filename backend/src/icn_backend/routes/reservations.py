@@ -3,16 +3,14 @@
 import uuid
 
 from fastapi import APIRouter
-from icn_connector.models import MachineLimits
 
-from icn_backend import catalog, timing
 from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
-from icn_backend.gcode import GcodeAnalyzer, GcodeRejected, check
+from icn_backend.gcode import GcodeRejected
+from icn_backend.inspection import inspect
 from icn_backend.lifecycle import expire_overdue
 from icn_backend.models import (
     AT_MACHINE,
     OPEN_STATES,
-    Printer,
     Reservation,
     ReservationCreate,
     ReservationCreated,
@@ -31,20 +29,13 @@ def _visible(store: Store, reservation_id: str, user_id: str) -> Reservation:
     return r
 
 
-def _machine_context(printer: Printer) -> tuple[tuple[float, float] | None, MachineLimits | None]:
-    """Origem da mesa e limites informados pela máquina, para conferir o G-code.
-    A origem vem do catálogo; sem ele, do que a máquina informou."""
-    limits = printer.machine.limits if printer.machine else None
-    spec = catalog.get(printer.model_id) if printer.model_id else None
-    if spec is not None:
-        return (spec.bed.x_min, spec.bed.y_min), limits
-    if limits is not None:
-        return (limits.x_min, limits.y_min), limits
-    return None, None
-
-
 @router.post("", status_code=201)
 def create(body: ReservationCreate, user: UserDep, store: StoreDep, settings: SettingsDep, now: NowDep) -> ReservationCreated:
+    """Reserva o horário e bloqueia os créditos.
+
+    Com `upload_id` (arquivo já enviado em POST /uploads), o arquivo é conferido
+    contra o horário antes de qualquer crédito ser bloqueado e a reserva já nasce
+    pronta. Sem ele, devolve a URL para enviar o arquivo e depois chamar submit."""
     printer, version = store.get_printer(body.printer_id)
     if not printer.published or printer.price_per_hour is None:
         raise NotFound(f"impressora {body.printer_id} não encontrada")
@@ -66,12 +57,28 @@ def create(body: ReservationCreate, user: UserDep, store: StoreDep, settings: Se
         created_at=now,
         updated_at=now,
     )
-    store.book(reservation, version)
-    return ReservationCreated(
-        reservation=reservation,
-        upload_url=store.upload_url(reservation),
-        upload_expires_in_s=settings.upload_url_ttl_s,
+    if body.upload_id is None:
+        store.book(reservation, version)
+        return ReservationCreated(
+            reservation=reservation,
+            upload_url=store.upload_url(reservation),
+            upload_expires_in_s=settings.upload_url_ttl_s,
+        )
+    source = store.upload_key(user.user_id, body.upload_id)
+    found = inspect(store, source, printer, body.start, body.end)
+    if found.problems:
+        raise GcodeRejected("; ".join(found.problems))
+    reservation = reservation.model_copy(
+        update={
+            "state": ReservationState.READY,
+            "file_size": found.size,
+            "file_sha256": found.sha256,
+            "analysis": found.analysis,
+        }
     )
+    store.copy_to_reservation(source, reservation)  # antes de reservar: se o book falhar, a cópia expira sozinha
+    store.book(reservation, version)
+    return ReservationCreated(reservation=reservation)
 
 
 @router.post("/{reservation_id}/upload-url")
@@ -96,18 +103,15 @@ def submit(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> 
         raise NotFound(f"reserva {reservation_id} não encontrada")
     if r.state is not ReservationState.BOOKED:
         raise Conflict(f"a reserva já está em '{r.state}'")
-    analyzer = GcodeAnalyzer()
-    size, digest = store.hash_upload(r, analyzer.feed_bytes)
     printer, _ = store.get_printer(r.printer_id)
-    analysis = timing.adjust(analyzer.finish(), printer.timing)
-    problems, warnings = check(analysis, printer.build_volume, r.start, r.end, *_machine_context(printer))
-    if problems:
-        raise GcodeRejected("; ".join(problems))
+    found = inspect(store, store.gcode_key(r), printer, r.start, r.end)
+    if found.problems:
+        raise GcodeRejected("; ".join(found.problems))
     ready = r.model_copy(
         update={
-            "file_size": size,
-            "file_sha256": digest,
-            "analysis": analysis.model_copy(update={"warnings": warnings}),
+            "file_size": found.size,
+            "file_sha256": found.sha256,
+            "analysis": found.analysis,
             "state": ReservationState.READY,
             "updated_at": now,
         }

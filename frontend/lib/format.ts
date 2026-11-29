@@ -45,3 +45,9 @@ export function fmtDuration(seconds: number): string {
   if (h && m) return `${h}h${String(m).padStart(2, "0")}`;
   return h ? `${h}h` : `${Math.max(m, 1)} min`;
 }
+
+/** 'PrusaSlicer 2.7.1 on …' -> 'PrusaSlicer'; 'Cura_SteamEngine 5.6' -> 'Cura' (igual ao backend). */
+export function slicerName(slicer: string): string {
+  const name = slicer.split(/\s+/)[0];
+  return name.toLowerCase().startsWith("cura") ? "Cura" : name;
+}

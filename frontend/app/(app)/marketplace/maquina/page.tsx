@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, SignInButton } from "@clerk/react";
-import { ArrowLeft, FileUp, MapPin } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, Clock, FileUp, MapPin, Ruler, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -13,9 +13,11 @@ import {
   type PublicPrinter,
   type ReservationCreated,
   type Slot,
+  type UploadCheck,
+  type UploadCreated,
   type WalletView,
 } from "@/lib/api";
-import { credits, fmtTime, todaySP, WEEKDAYS } from "@/lib/format";
+import { credits, fmtDuration, fmtTime, slicerName, todaySP, WEEKDAYS } from "@/lib/format";
 
 export default function Page() {
   return (
@@ -109,6 +111,8 @@ function dayLabel(iso: string, i: number): string {
   return new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", timeZone: "UTC" }).format(date);
 }
 
+type Checked = { uploadId: string; file: File; result: UploadCheck };
+
 function Booking({ printer }: { printer: PublicPrinter }) {
   const api = useApi();
   const router = useRouter();
@@ -116,7 +120,7 @@ function Booking({ printer }: { printer: PublicPrinter }) {
   const [day, setDay] = useState(days[0]);
   const [first, setFirst] = useState<number | null>(null);
   const [last, setLast] = useState<number | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [checked, setChecked] = useState<Checked | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { data: slots, loading } = useResource<Slot[]>(`/marketplace/printers/${printer.printer_id}/slots?day=${day}`);
@@ -132,9 +136,45 @@ function Booking({ printer }: { printer: PublicPrinter }) {
   }, [slots, first, last]);
   const hoursSelected = selected ? (new Date(selected.end).getTime() - new Date(selected.start).getTime()) / 3_600_000 : 0;
   const cost = Math.ceil(hoursSelected * printer.price_per_hour);
+  const result = checked?.result ?? null;
+  const blocked = !!result?.problems.length;
+  const short = !!(result?.needed_s && selected && hoursSelected * 3600 < result.needed_s);
 
+  /** Envia o arquivo e confere contra esta impressora, antes de escolher o horário. */
+  async function chooseFile(file: File) {
+    setError(null);
+    setChecked(null);
+    try {
+      setBusy("Enviando o arquivo…");
+      const up = await api<UploadCreated>("/uploads", { method: "POST" });
+      await uploadToUrl(up.upload_url, file);
+      setBusy("Conferindo o arquivo…");
+      const check = await api<UploadCheck>(`/uploads/${up.upload_id}/check`, {
+        method: "POST",
+        body: JSON.stringify({ printer_id: printer.printer_id }),
+      });
+      setChecked({ uploadId: up.upload_id, file, result: check });
+      setFirst(null);
+      setLast(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Com o tempo do arquivo conhecido, um clique já marca os blocos necessários. */
   function pick(i: number) {
     setError(null);
+    const n = result?.suggested_slots;
+    if (slots && n && (first === null || last !== null)) {
+      const end = i + n - 1;
+      const fits = end < slots.length && slots.slice(i, end).every((s, k) => s.end === slots[i + k + 1].start);
+      setFirst(i);
+      setLast(fits ? end : null);
+      if (!fits) setError(`A partir deste horário não há ${n} blocos seguidos livres. Escolha outro início ou marque o fim manualmente.`);
+      return;
+    }
     if (first === null || last !== null) {
       setFirst(i);
       setLast(null);
@@ -144,26 +184,21 @@ function Booking({ printer }: { printer: PublicPrinter }) {
   }
 
   async function book() {
-    if (!selected || !file) return;
+    if (!selected || !checked || blocked) return;
     setError(null);
     try {
-      setBusy("Reservando o horário…");
+      setBusy("Reservando…");
       const created = await api<ReservationCreated>("/reservations", {
         method: "POST",
-        body: JSON.stringify({ printer_id: printer.printer_id, start: selected.start, end: selected.end, file_name: file.name.replace(/[\\/]/g, "_") }),
+        body: JSON.stringify({
+          printer_id: printer.printer_id,
+          start: selected.start,
+          end: selected.end,
+          file_name: checked.file.name.replace(/[\\/]/g, "_"),
+          upload_id: checked.uploadId,
+        }),
       });
-      const rid = created.reservation.reservation_id;
-      setBusy("Enviando o arquivo…");
-      await uploadToUrl(created.upload_url, file);
-      setBusy("Conferindo o arquivo…");
-      try {
-        await api(`/reservations/${rid}/submit`, { method: "POST" });
-      } catch (err) {
-        // arquivo recusado (não cabe na mesa, tempo maior que a reserva…): desfaz a reserva e devolve os créditos
-        await api(`/reservations/${rid}/cancel`, { method: "POST" }).catch(() => undefined);
-        throw new Error(`Arquivo recusado, reserva desfeita e créditos devolvidos: ${(err as Error).message}`);
-      }
-      router.push(`/reservas?nova=${rid}`);
+      router.push(`/reservas?nova=${created.reservation.reservation_id}`);
     } catch (err) {
       setError((err as Error).message);
       setBusy(null);
@@ -174,23 +209,46 @@ function Booking({ printer }: { printer: PublicPrinter }) {
     <Card>
       <CardTitle>Reservar horário</CardTitle>
       <div className="space-y-5 p-5">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {days.map((d, i) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => { setDay(d); setFirst(null); setLast(null); }}
-              className={`shrink-0 rounded-lg border px-3 py-2 text-sm font-medium capitalize ${
-                d === day ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {dayLabel(d, i)}
-            </button>
-          ))}
+        <div>
+          <div className="mb-2 text-xs font-semibold text-slate-700">1. O arquivo</div>
+          <Show when="signed-in">
+            <label className={`flex items-center gap-3 rounded-lg border border-dashed px-4 py-4 ${busy ? "cursor-wait border-slate-200" : "cursor-pointer border-slate-300 hover:border-blue-400"}`}>
+              <FileUp className="h-5 w-5 text-slate-400" />
+              <span className="text-sm text-slate-700">
+                {busy && !checked ? busy : checked ? <><span className="font-semibold">{checked.file.name}</span> · {(checked.file.size / 1024).toFixed(0)} KB · <span className="text-blue-700">trocar</span></> : "Escolher o G-code (já fatiado para esta máquina)"}
+              </span>
+              <input type="file" accept=".gcode,.gco,.g,.nc,.ngc,.tap" className="hidden" disabled={busy !== null} onChange={(e) => e.target.files?.[0] && chooseFile(e.target.files[0])} />
+            </label>
+          </Show>
+          <Show when="signed-out">
+            <div className="rounded-lg border border-dashed border-slate-300 px-4 py-4 text-sm text-slate-600">
+              <SignInButton mode="modal"><button type="button" className="font-semibold text-blue-700 underline">Entre</button></SignInButton> para enviar o arquivo e ver quanto tempo ele precisa nesta máquina.
+            </div>
+          </Show>
+          {result && <CheckResult result={result} />}
         </div>
 
         <div>
-          <div className="mb-2 text-xs text-slate-500">Clique no horário de início e depois no último bloco. Cada bloco tem 30 minutos.</div>
+          <div className="mb-2 text-xs font-semibold text-slate-700">2. O horário</div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {days.map((d, i) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => { setDay(d); setFirst(null); setLast(null); }}
+                className={`shrink-0 rounded-lg border px-3 py-2 text-sm font-medium capitalize ${
+                  d === day ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {dayLabel(d, i)}
+              </button>
+            ))}
+          </div>
+          <div className="mb-2 mt-3 text-xs text-slate-500">
+            {result?.suggested_slots
+              ? `Clique no horário de início: marcamos ${result.suggested_slots} blocos de 30 minutos, o tempo do arquivo com folga.`
+              : "Clique no horário de início e depois no último bloco. Cada bloco tem 30 minutos."}
+          </div>
           {loading && !slots ? (
             <Loading />
           ) : !slots?.length ? (
@@ -217,13 +275,10 @@ function Booking({ printer }: { printer: PublicPrinter }) {
           {first !== null && last !== null && !selected && (
             <p className="mt-2 text-sm text-amber-700">Esse intervalo tem horários ocupados no meio. Escolha blocos seguidos.</p>
           )}
+          {short && result?.needed_s && (
+            <p className="mt-2 text-sm text-amber-700">O horário escolhido é menor que as {fmtDuration(result.needed_s)} que o arquivo precisa.</p>
+          )}
         </div>
-
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-4 hover:border-blue-400">
-          <FileUp className="h-5 w-5 text-slate-400" />
-          <span className="text-sm text-slate-700">{file ? <><span className="font-semibold">{file.name}</span> · {(file.size / 1024).toFixed(0)} KB</> : "Escolher o arquivo G-code (já fatiado para esta máquina)"}</span>
-          <input type="file" accept=".gcode,.gco,.g,.nc,.ngc,.tap" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
 
         <div className="flex flex-col gap-4 rounded-lg bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-slate-700">
@@ -234,12 +289,14 @@ function Booking({ printer }: { printer: PublicPrinter }) {
                 <span className="font-mono font-semibold text-blue-700">{credits(cost)}</span>
                 <Show when="signed-in"><WalletHint cost={cost} /></Show>
               </>
-            ) : (
+            ) : checked ? (
               "Escolha um horário."
+            ) : (
+              "Envie o arquivo e escolha um horário."
             )}
           </div>
           <Show when="signed-in">
-            <Button onClick={book} disabled={!selected || !file || busy !== null}>{busy ?? "Reservar"}</Button>
+            <Button onClick={book} disabled={!selected || !checked || blocked || short || busy !== null}>{checked && busy ? busy : "Reservar"}</Button>
           </Show>
           <Show when="signed-out">
             <SignInButton mode="modal">
@@ -250,6 +307,41 @@ function Booking({ printer }: { printer: PublicPrinter }) {
         <ErrorBox message={error} />
       </div>
     </Card>
+  );
+}
+
+/** Resultado da conferência: tempo necessário, tamanho da peça, problemas e avisos. */
+function CheckResult({ result: r }: { result: UploadCheck }) {
+  const a = r.analysis;
+  const b = a.bounds;
+  const who = a.estimate_source === "fatiador" ? (a.slicer ? slicerName(a.slicer) : "fatiador") : "cálculo pelos movimentos";
+  return (
+    <div className={`mt-3 space-y-2 rounded-lg border p-4 text-sm ${r.problems.length ? "border-red-200 bg-red-50" : "border-emerald-200 bg-emerald-50"}`}>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-slate-800">
+        {r.needed_s !== null && (
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-slate-500" />
+            <span className="font-mono font-semibold">{a.estimate_source === "calculado" && !a.adjusted_s ? "≈ " : ""}{fmtDuration(r.needed_s)}</span>
+            <span className="text-xs text-slate-500">
+              {a.adjusted_s && a.estimated_s ? `(${who}: ${fmtDuration(a.estimated_s)}, ajustado pelo histórico desta máquina)` : `(${who})`}
+            </span>
+          </span>
+        )}
+        {b && (
+          <span className="inline-flex items-center gap-1.5 font-mono">
+            <Ruler className="h-4 w-4 text-slate-500" />
+            {Math.round(b.x_max - b.x_min)}×{Math.round(b.y_max - b.y_min)}×{Math.round(b.z_max)} mm
+          </span>
+        )}
+      </div>
+      {r.problems.length === 0 && b && <div className="flex items-center gap-1.5 text-emerald-800"><CircleCheck className="h-4 w-4" /> Cabe na mesa desta máquina.</div>}
+      {r.problems.map((p) => (
+        <div key={p} className="flex items-start gap-1.5 text-red-800"><CircleX className="mt-0.5 h-4 w-4 shrink-0" /> {p}</div>
+      ))}
+      {a.warnings.map((w) => (
+        <div key={w} className="flex items-start gap-1.5 text-amber-800"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {w}</div>
+      ))}
+    </div>
   );
 }
 

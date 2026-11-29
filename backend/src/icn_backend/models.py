@@ -240,12 +240,39 @@ class ReservationCreate(BaseModel):
     start: datetime
     end: datetime
     file_name: str = Field(min_length=1, max_length=200, pattern=r"^[^/\\]+$")
+    upload_id: str | None = Field(
+        None, pattern=r"^[0-9a-f]{32}$", description="arquivo já enviado (POST /uploads): a reserva nasce pronta"
+    )
 
 
 class ReservationCreated(BaseModel):
     reservation: Reservation
+    upload_url: str | None = Field(None, description="só quando a reserva foi criada sem arquivo")
+    upload_expires_in_s: int | None = None
+
+
+# ---- envio antes de reservar -------------------------------------------------
+
+
+class UploadCreated(BaseModel):
+    upload_id: str
     upload_url: str
     upload_expires_in_s: int
+
+
+class UploadCheckRequest(BaseModel):
+    printer_id: str
+
+
+class UploadCheck(BaseModel):
+    """O arquivo conferido contra a impressora, antes de escolher o horário."""
+
+    file_size: int
+    file_sha256: str
+    analysis: GcodeAnalysis
+    problems: list[str] = Field(description="impedem a reserva nesta impressora")
+    needed_s: int | None = Field(None, description="tempo a reservar (estimativa, já corrigida pelo histórico)")
+    suggested_slots: int | None = Field(None, description="blocos de 30 min sugeridos, com folga de 10%")
 
 
 class Slot(BaseModel):

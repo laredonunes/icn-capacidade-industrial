@@ -146,7 +146,17 @@ export interface Reservation {
   created_at: string;
 }
 
-export interface ReservationCreated { reservation: Reservation; upload_url: string; upload_expires_in_s: number }
+export interface ReservationCreated { reservation: Reservation; upload_url: string | null; upload_expires_in_s: number | null }
+export interface UploadCreated { upload_id: string; upload_url: string; upload_expires_in_s: number }
+/** POST /uploads/{id}/check: o arquivo conferido contra a impressora, antes do horário. */
+export interface UploadCheck {
+  file_size: number;
+  file_sha256: string;
+  analysis: GcodeAnalysis;
+  problems: string[];
+  needed_s: number | null;
+  suggested_slots: number | null;
+}
 export interface Slot { start: string; end: string }
 export interface Wallet { user_id: string; balance: number; held: number }
 export interface LedgerEntry { entry_id: string; amount: number; kind: string; reference: string; created_at: string }

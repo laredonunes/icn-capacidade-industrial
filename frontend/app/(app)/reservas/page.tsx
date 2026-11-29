@@ -7,7 +7,7 @@ import { Suspense, useState } from "react";
 import { RequireAuth } from "@/components/AppShell";
 import { Button, Card, Empty, ErrorBox, Loading, PageHeader, ReservationBadge } from "@/components/ui";
 import { uploadToUrl, useApi, useResource, type GcodeAnalysis, type Reservation } from "@/lib/api";
-import { credits, fmtDuration, fmtRange, shortHash } from "@/lib/format";
+import { credits, fmtDuration, fmtRange, shortHash, slicerName } from "@/lib/format";
 
 export default function ReservationsPage() {
   return (
@@ -111,11 +111,6 @@ function Row({ r, highlight, onChange }: { r: Reservation; highlight: boolean; o
       {error && <div className="px-5 pb-4"><ErrorBox message={error} /></div>}
     </Card>
   );
-}
-
-function slicerName(slicer: string): string {
-  const name = slicer.split(/\s+/)[0];
-  return name.toLowerCase().startsWith("cura") ? "Cura" : name;
 }
 
 /** O que a plataforma leu do G-code: tempo estimado, tamanho da peça e avisos. */

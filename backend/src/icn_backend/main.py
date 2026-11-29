@@ -20,7 +20,7 @@ from icn_backend import __version__
 from icn_backend.auth import AuthError, ClerkVerifier
 from icn_backend.deps import Forbidden, utcnow
 from icn_backend.gcode import GcodeRejected
-from icn_backend.routes import agent, marketplace, pairing, printer_models, provider, public, reservations, wallet
+from icn_backend.routes import agent, marketplace, pairing, printer_models, provider, public, reservations, uploads, wallet
 from icn_backend.scheduling import ScheduleError
 from icn_backend.settings import Settings
 from icn_backend.store import Conflict, InsufficientCredits, NotFound, Store
@@ -62,7 +62,7 @@ def create_app(
 
         app.add_exception_handler(exc_type, handler)
 
-    for module in (public, pairing, provider, marketplace, printer_models, reservations, wallet, agent):
+    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent):
         app.include_router(module.router)
     return app
 

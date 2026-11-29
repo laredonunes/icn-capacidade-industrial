@@ -143,6 +143,13 @@ resource "aws_s3_bucket_lifecycle_configuration" "gcode" {
     filter {}
     expiration { days = var.gcode_retention_days }
   }
+  # arquivo enviado antes de reservar (POST /uploads): se não virou reserva, some em 1 dia
+  rule {
+    id     = "expira-envios-sem-reserva"
+    status = "Enabled"
+    filter { prefix = "uploads/" }
+    expiration { days = 1 }
+  }
 }
 
 # o navegador faz PUT direto na URL pré-assinada

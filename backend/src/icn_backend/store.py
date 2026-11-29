@@ -455,11 +455,29 @@ class Store:
     def gcode_key(r: Reservation) -> str:
         return f"reservations/{r.reservation_id}/{r.file_name}"
 
-    def upload_url(self, r: Reservation) -> str:
+    @staticmethod
+    def upload_key(user_id: str, upload_id: str) -> str:
+        """Arquivo enviado antes de reservar (expira em 1 dia pela regra do bucket)."""
+        return f"uploads/{user_id}/{upload_id}"
+
+    def _put_url(self, key: str) -> str:
         return self.s3.generate_presigned_url(
             "put_object",
-            Params={"Bucket": self.bucket, "Key": self.gcode_key(r)},
+            Params={"Bucket": self.bucket, "Key": key},
             ExpiresIn=self.settings.upload_url_ttl_s,
+        )
+
+    def upload_url(self, r: Reservation) -> str:
+        return self._put_url(self.gcode_key(r))
+
+    def pre_upload_url(self, user_id: str, upload_id: str) -> str:
+        return self._put_url(self.upload_key(user_id, upload_id))
+
+    def copy_to_reservation(self, source_key: str, r: Reservation) -> None:
+        """O arquivo conferido vira o da reserva (cópia dentro do bucket: a URL de
+        envio original não consegue mais trocá-lo)."""
+        self.s3.copy_object(
+            Bucket=self.bucket, Key=self.gcode_key(r), CopySource={"Bucket": self.bucket, "Key": source_key}
         )
 
     def download_url(self, r: Reservation) -> str:
@@ -471,14 +489,17 @@ class Store:
 
     def hash_upload(self, r: Reservation, consume: Callable[[bytes], None] | None = None) -> tuple[int, str]:
         """Tamanho e sha256 do arquivo enviado; `consume` recebe cada pedaço lido."""
+        return self.hash_object(self.gcode_key(r), consume)
+
+    def hash_object(self, key: str, consume: Callable[[bytes], None] | None = None) -> tuple[int, str]:
         try:
-            head = self.s3.head_object(Bucket=self.bucket, Key=self.gcode_key(r))
+            head = self.s3.head_object(Bucket=self.bucket, Key=key)
         except ClientError as exc:
             raise NotFound("o arquivo ainda não foi enviado para a URL de upload") from exc
         size = head["ContentLength"]
         if size > self.settings.max_gcode_bytes:
             raise Conflict(f"arquivo maior que {self.settings.max_gcode_bytes // 1_048_576} MB")
-        body = self.s3.get_object(Bucket=self.bucket, Key=self.gcode_key(r))["Body"]
+        body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"]
         digest = hashlib.sha256()
         for chunk in iter(lambda: body.read(1 << 20), b""):
             digest.update(chunk)

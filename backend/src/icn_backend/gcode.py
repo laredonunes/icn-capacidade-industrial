@@ -305,8 +305,8 @@ def slicer_name(slicer: str) -> str:
 def check(
     analysis: GcodeAnalysis,
     volume: BuildVolume | None,
-    start: datetime,
-    end: datetime,
+    start: datetime | None,
+    end: datetime | None,
     origin: tuple[float, float] | None = None,
     limits: MachineLimits | None = None,
 ) -> tuple[list[str], list[str]]:
@@ -315,7 +315,9 @@ def check(
     - `origin`: canto da área nas coordenadas da máquina (deltas: origem no
       centro); sem ele, a área começa em 0,0.
     - `limits`: o que a própria máquina informou. Passar desses limites é
-      recusa, mesmo sem volume cadastrado: a máquina não alcança."""
+      recusa, mesmo sem volume cadastrado: a máquina não alcança.
+    - sem `start`/`end` (arquivo enviado antes de escolher o horário), o tempo
+      não é comparado com a reserva."""
     problems: list[str] = []
     warnings: list[str] = []
 
@@ -358,7 +360,7 @@ def check(
                     "a peça cabe, mas está posicionada fora da área da mesa: confira se o fatiador usou o perfil desta impressora"
                 )
 
-    window = (end - start).total_seconds()
+    window = (end - start).total_seconds() if start and end else None
     raw = analysis.estimated_s
     if raw is None:
         warnings.append("não deu para estimar o tempo de impressão")
@@ -372,7 +374,9 @@ def check(
         estimate = analysis.adjusted_s or raw
         if analysis.adjusted_s:
             source = f"pelo histórico desta máquina ({who}: {fmt_duration(raw)})"
-        if estimate > window:
+        if window is None:
+            pass
+        elif estimate > window:
             problems.append(
                 f"a impressão está estimada em {fmt_duration(estimate)} {source}, "
                 f"mas a reserva tem {fmt_duration(round(window))}: reserve mais tempo"
@@ -384,3 +388,17 @@ def check(
         if analysis.estimate_source == "calculado" and not analysis.adjusted_s:
             warnings.append("o fatiador não gravou estimativa de tempo: o cálculo pelos movimentos fica abaixo do real")
     return problems, warnings
+
+
+SLOT_S = 1800
+
+
+def needed_seconds(analysis: GcodeAnalysis) -> int | None:
+    """Tempo que a reserva precisa cobrir: a estimativa corrigida, se houver."""
+    return analysis.adjusted_s or analysis.estimated_s
+
+
+def suggested_slots(analysis: GcodeAnalysis) -> int | None:
+    """Blocos de 30 min que cobrem o tempo necessário com a folga de 10%."""
+    needed = needed_seconds(analysis)
+    return max(1, math.ceil(needed * TIGHT_MARGIN / SLOT_S)) if needed else None
