@@ -7,6 +7,11 @@
 # Os PRs rodam os testes: backend (pytest), conector (pytest e build dos
 # executáveis) e site (tsc + build), pelos gatilhos de pull_request dos
 # workflows backend, connector, connector-exe e frontend-pages.
+#
+# PAUSADO de 30/11 até depois da final do Hack Brasil (12/12): o repositório não
+# pode receber commits no congelamento. Para voltar, troque os
+# open-pull-requests-limit de 0 para 5. O workflow printer-models também foi
+# desativado (gh workflow enable printer-models.yml para religar).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,7 +20,7 @@ updates:
       interval: monthly
       time: "09:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # pausado: congelamento do Hack Brasil (30/11 a 12/12); voltar para 5
     commit-message:
       prefix: "Ações"
     groups:
@@ -29,7 +34,7 @@ updates:
       interval: monthly
       time: "09:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # pausado: congelamento do Hack Brasil (30/11 a 12/12); voltar para 5
     commit-message:
       prefix: "Backend"
     groups:
@@ -43,7 +48,7 @@ updates:
       interval: monthly
       time: "09:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # pausado: congelamento do Hack Brasil (30/11 a 12/12); voltar para 5
     commit-message:
       prefix: "Conector"
     groups:
@@ -56,7 +61,7 @@ updates:
       interval: monthly
       time: "09:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # pausado: congelamento do Hack Brasil (30/11 a 12/12); voltar para 5
     commit-message:
       prefix: "Site"
     groups:
