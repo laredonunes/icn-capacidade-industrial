@@ -157,3 +157,15 @@ def test_durations():
     assert fmt_duration(9000) == "2h30"
     assert fmt_duration(7200) == "2h"
     assert fmt_duration(20) == "1 min"
+
+
+def test_connector_sample_cube_is_20mm():
+    """O exemplo do conector precisa medir 20 mm: é o arquivo usado nas demonstrações."""
+    from pathlib import Path
+
+    sample = Path(__file__).parents[2] / "connector" / "samples" / "cubo.gcode"
+    analyzer = GcodeAnalyzer()
+    analyzer.feed_bytes(sample.read_bytes())
+    b = analyzer.finish().bounds
+    assert b is not None
+    assert (round(b.x_max - b.x_min), round(b.y_max - b.y_min), round(b.z_max)) == (20, 20, 20)
