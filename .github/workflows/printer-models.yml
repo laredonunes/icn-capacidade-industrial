@@ -32,7 +32,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0 # sem tag de versão principal desde a v8
 
       - name: Regerar o catálogo
         run: uv run --frozen python scripts/import_printer_models.py --report "$RUNNER_TEMP/report.md"

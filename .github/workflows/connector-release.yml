@@ -34,7 +34,7 @@ jobs:
         id: py
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0 # sem tag de versão principal desde a v8
       - run: uv sync --group build --python "${{ steps.py.outputs.python-path }}"
       - run: uv run pytest -q
       - run: uv run python packaging/build.py
