@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter
 from icn_connector.models import MachineLimits
 
-from icn_backend import catalog
+from icn_backend import catalog, timing
 from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
 from icn_backend.gcode import GcodeAnalyzer, GcodeRejected, check
 from icn_backend.lifecycle import expire_overdue
@@ -98,8 +98,8 @@ def submit(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> 
         raise Conflict(f"a reserva já está em '{r.state}'")
     analyzer = GcodeAnalyzer()
     size, digest = store.hash_upload(r, analyzer.feed_bytes)
-    analysis = analyzer.finish()
     printer, _ = store.get_printer(r.printer_id)
+    analysis = timing.adjust(analyzer.finish(), printer.timing)
     problems, warnings = check(analysis, printer.build_volume, r.start, r.end, *_machine_context(printer))
     if problems:
         raise GcodeRejected("; ".join(problems))

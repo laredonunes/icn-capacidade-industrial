@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Response
 from icn_connector.proof import Receipt
 from pydantic import BaseModel
 
-from icn_backend import catalog
+from icn_backend import catalog, timing
 from icn_backend.deps import ConnectorDep, NowDep, SettingsDep, StoreDep
 from icn_backend.models import (
     AT_MACHINE,
@@ -208,6 +208,9 @@ def receipt(reservation_id: str, body: Receipt, connector: ConnectorDep, store: 
         }
     )
     store.settle(closed, expected=AT_MACHINE, pay_provider=state is ReservationState.COMPLETED)
+    if state is ReservationState.COMPLETED and (sample := timing.sample_from(r, body)):
+        printer, _ = store.get_printer(r.printer_id)
+        store.save_timing(r.printer_id, timing.add_sample(printer.timing, sample))
     return ReceiptCheck(
         reservation_id=r.reservation_id, printer_id=r.printer_id, valid=not problems, problems=problems, receipt=body
     )

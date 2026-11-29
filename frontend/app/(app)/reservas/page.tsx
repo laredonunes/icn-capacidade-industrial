@@ -127,10 +127,12 @@ function Analysis({ a }: { a: GcodeAnalysis }) {
         {a.estimated_s !== null && (
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5 text-slate-400" />
-            {a.estimate_source === "calculado" ? "≈ " : ""}
-            {fmtDuration(a.estimated_s)}
+            {a.estimate_source === "calculado" && !a.adjusted_s ? "≈ " : ""}
+            {fmtDuration(a.adjusted_s ?? a.estimated_s)}
             <span className="text-slate-400">
-              {a.estimate_source === "fatiador" ? (a.slicer ? `(${slicerName(a.slicer)})` : "(fatiador)") : "(pelos movimentos)"}
+              {a.adjusted_s
+                ? `(${a.estimate_source === "fatiador" ? (a.slicer ? slicerName(a.slicer) : "fatiador") : "movimentos"}: ${fmtDuration(a.estimated_s)}, ajustado pelo histórico da máquina)`
+                : a.estimate_source === "fatiador" ? (a.slicer ? `(${slicerName(a.slicer)})` : "(fatiador)") : "(pelos movimentos)"}
             </span>
           </span>
         )}

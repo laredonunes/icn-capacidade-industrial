@@ -245,9 +245,35 @@ function LiveStatus({ printer }: { printer: Printer }) {
           )}
         </div>
         {printer.machine && <FromMachine m={printer.machine} />}
+        <Timing printer={printer} />
         <div className="col-span-2 font-mono text-xs text-slate-400">{printer.adapter} · {printer.local_id}</div>
       </div>
     </Card>
+  );
+}
+
+const MIN_SAMPLES = 3; // igual a TIMING_MIN_SAMPLES no backend
+
+/** Quanto esta máquina leva de verdade em relação à estimativa (pelos recibos). */
+function Timing({ printer }: { printer: Printer }) {
+  const samples = (printer.timing?.samples ?? []).filter((s) => s.source === "fatiador");
+  if (!samples.length) return null;
+  const ratios = samples.map((s) => s.actual_s / s.estimated_s).sort((a, b) => a - b);
+  const mid = Math.floor(ratios.length / 2);
+  const median = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+  const pct = Math.round((median - 1) * 100);
+  return (
+    <div className="col-span-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+      <div className="mb-1 font-semibold text-slate-700">Tempo real x estimativa do fatiador</div>
+      {samples.length < MIN_SAMPLES ? (
+        <div>Calibrando: {samples.length} de {MIN_SAMPLES} impressões concluídas. Depois disso, as estimativas das reservas passam a ser corrigidas.</div>
+      ) : (
+        <div>
+          Esta máquina leva <span className="font-mono font-semibold">{pct === 0 ? "o mesmo tempo" : `${Math.abs(pct)}% ${pct > 0 ? "a mais" : "a menos"}`}</span> que o fatiador
+          estima ({samples.length} impressões). As reservas já usam essa correção.
+        </div>
+      )}
+    </div>
   );
 }
 

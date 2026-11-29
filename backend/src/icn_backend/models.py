@@ -6,6 +6,7 @@ Conta (Clerk) ─┬─ fornecedor: Conector ──< Impressora (agenda, preço,
 
 from datetime import datetime
 from enum import StrEnum
+from statistics import median
 from typing import Literal
 
 from icn_connector.models import MachineInfo, MachineKind, MachineLimits, MachineStatus
@@ -67,6 +68,46 @@ class Window(BaseModel):
         return value
 
 
+EstimateSource = Literal["fatiador", "calculado"]
+TIMING_MIN_SAMPLES = 3  # impressões concluídas antes de corrigir a estimativa
+
+
+class TimingSample(BaseModel):
+    """Uma impressão concluída: estimado x real (ver icn_backend.timing)."""
+
+    reservation_id: str
+    source: EstimateSource
+    slicer: str | None = None
+    estimated_s: int
+    actual_s: int
+    at: datetime
+
+    @property
+    def ratio(self) -> float:
+        return self.actual_s / self.estimated_s
+
+
+class PrintTiming(BaseModel):
+    samples: list[TimingSample] = Field(default_factory=list)
+
+    def for_source(self, source: EstimateSource) -> list[TimingSample]:
+        return [s for s in self.samples if s.source == source]
+
+    def factor(self, source: EstimateSource) -> float | None:
+        ratios = [s.ratio for s in self.for_source(source)]
+        if len(ratios) < TIMING_MIN_SAMPLES:
+            return None
+        return round(median(ratios), 3)
+
+    def summary(self) -> dict[str, dict]:
+        """Para a tela do fornecedor: amostras e fator por fonte."""
+        return {
+            source: {"samples": len(self.for_source(source)), "factor": self.factor(source)}
+            for source in ("fatiador", "calculado")
+            if self.for_source(source)
+        }
+
+
 class Printer(BaseModel):
     printer_id: str
     connector_id: str
@@ -87,6 +128,8 @@ class Printer(BaseModel):
     region: Region | None = None
     availability: list[Window] = Field(default_factory=list)
     published: bool = False
+    # histórico de tempo (fora do doc, como a telemetria: só os recibos gravam)
+    timing: PrintTiming | None = None
     # telemetria
     status: MachineStatus | None = None
     last_seen: datetime | None = None
@@ -159,7 +202,10 @@ class GcodeAnalysis(BaseModel):
     binary: bool = False
     slicer: str | None = None
     estimated_s: int | None = Field(None, description="tempo estimado de impressão")
-    estimate_source: Literal["fatiador", "calculado"] | None = None
+    estimate_source: EstimateSource | None = None
+    adjusted_s: int | None = Field(None, description="estimativa corrigida pelo histórico desta impressora")
+    adjust_factor: float | None = None
+    adjust_samples: int = 0
     bounds: GcodeBounds | None = None
     moves: int = 0
     max_nozzle_c: int | None = None

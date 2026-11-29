@@ -359,14 +359,19 @@ def check(
                 )
 
     window = (end - start).total_seconds()
-    estimate = analysis.estimated_s
-    if estimate is None:
+    raw = analysis.estimated_s
+    if raw is None:
         warnings.append("não deu para estimar o tempo de impressão")
     else:
         if analysis.estimate_source == "fatiador":
-            source = f"pelo {slicer_name(analysis.slicer)}" if analysis.slicer else "pelo fatiador"
+            who = slicer_name(analysis.slicer) if analysis.slicer else "fatiador"
+            source = f"pelo {who}"
         else:
-            source = "pelos movimentos (aproximado)"
+            who, source = "cálculo pelos movimentos", "pelos movimentos (aproximado)"
+        # com histórico, vale a estimativa corrigida pelo ritmo real desta máquina
+        estimate = analysis.adjusted_s or raw
+        if analysis.adjusted_s:
+            source = f"pelo histórico desta máquina ({who}: {fmt_duration(raw)})"
         if estimate > window:
             problems.append(
                 f"a impressão está estimada em {fmt_duration(estimate)} {source}, "
@@ -376,6 +381,6 @@ def check(
             warnings.append(
                 f"tempo apertado: estimativa de {fmt_duration(estimate)} para uma reserva de {fmt_duration(round(window))}"
             )
-        if analysis.estimate_source == "calculado":
+        if analysis.estimate_source == "calculado" and not analysis.adjusted_s:
             warnings.append("o fatiador não gravou estimativa de tempo: o cálculo pelos movimentos fica abaixo do real")
     return problems, warnings

@@ -70,7 +70,9 @@ def upload_and_submit(client, aws, reservation_id: str, content: bytes = GCODE) 
     return r.json()
 
 
-def receipt_for(reservation_id: str, printer_id: str, file_sha256: str, outcome: str = "completed") -> dict:
+def receipt_for(
+    reservation_id: str, printer_id: str, file_sha256: str, outcome: str = "completed", duration_s: float = 5400
+) -> dict:
     receipt = seal(
         Receipt(
             receipt_id=reservation_id,
@@ -81,7 +83,7 @@ def receipt_for(reservation_id: str, printer_id: str, file_sha256: str, outcome:
             file_sha256=file_sha256,
             started_at="2026-11-16T17:00:00Z",
             finished_at="2026-11-16T18:30:00Z",
-            duration_s=5400,
+            duration_s=duration_s,
             outcome=outcome,
             final_progress=1.0 if outcome == "completed" else 0.4,
             telemetry_samples=2700,

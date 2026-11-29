@@ -68,6 +68,8 @@ export interface MachineInfo {
   read_at: string;
 }
 
+export interface TimingSample { reservation_id: string; source: "fatiador" | "calculado"; slicer: string | null; estimated_s: number; actual_s: number; at: string }
+
 export interface Printer {
   printer_id: string;
   connector_id: string;
@@ -81,6 +83,7 @@ export interface Printer {
   materials: string[];
   nozzle_mm: number | null;
   machine: MachineInfo | null;
+  timing: { samples: TimingSample[] } | null;
   description: string;
   price_per_hour: number | null;
   region: Region | null;
@@ -113,6 +116,9 @@ export interface GcodeAnalysis {
   slicer: string | null;
   estimated_s: number | null;
   estimate_source: "fatiador" | "calculado" | null;
+  adjusted_s: number | null;
+  adjust_factor: number | null;
+  adjust_samples: number;
   bounds: GcodeBounds | null;
   moves: number;
   max_nozzle_c: number | null;

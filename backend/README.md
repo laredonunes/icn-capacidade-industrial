@@ -62,6 +62,11 @@ novo para atualizar). Quando o conector informa um modelo reconhecido, o volume,
 o bico e os materiais vêm do catálogo; a posição da mesa (deltas têm origem no
 centro) entra na conferência do G-code.
 
+**Calibração do tempo:** cada recibo válido de trabalho concluído guarda o tempo
+real x o estimado da reserva (`icn_backend/timing.py`). Depois de 3 impressões,
+a mediana dessa razão corrige as próximas estimativas da mesma impressora, à
+parte para a estimativa do fatiador e para o cálculo pelos movimentos.
+
 - **Pessoa:** `Authorization: Bearer <token de sessão do Clerk>`. No Next.js,
   `await getToken()` do `@clerk/nextjs`.
 - **Conector:** `Authorization: Bearer icn_ck_...`.

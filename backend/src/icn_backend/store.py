@@ -25,6 +25,7 @@ from icn_backend.models import (
     Connector,
     LedgerEntry,
     Printer,
+    PrintTiming,
     Reservation,
     ReservationState,
     Wallet,
@@ -60,8 +61,15 @@ def _plain(item: dict) -> dict:
     return {k: _des.deserialize(v) for k, v in item.items()}
 
 
+# campos da impressora gravados em atributos próprios, para que o heartbeat e os
+# recibos não sobrescrevam (nem sejam sobrescritos por) edições do dono no `doc`
+OUTSIDE_DOC = {"status", "last_seen", "timing"}
+
+
 def _printer_from(item: dict) -> Printer:
     printer = Printer.model_validate_json(item["doc"])
+    if "timing_doc" in item:
+        printer.timing = PrintTiming.model_validate_json(item["timing_doc"])
     if "status_doc" in item:
         printer.status = MachineStatus.model_validate_json(item["status_doc"])
         printer.last_seen = datetime.fromisoformat(item["last_seen"])
@@ -237,13 +245,13 @@ class Store:
             connector_id=printer.connector_id,
             owner_id=printer.owner_id,
             published="1" if printer.published else None,
-            doc=printer.model_dump_json(exclude={"status", "last_seen"}),
+            doc=printer.model_dump_json(exclude=OUTSIDE_DOC),
         )
 
     def save_printer(self, printer: Printer) -> None:
         """Atualiza o documento preservando booking_version."""
         names = {"#d": "doc"}
-        values = _vals(d=printer.model_dump_json(exclude={"status", "last_seen"}))
+        values = _vals(d=printer.model_dump_json(exclude=OUTSIDE_DOC))
         if printer.published:
             expression = "SET #d = :d, published = :p"
             values |= _vals(p="1")
@@ -273,6 +281,16 @@ class Store:
             UpdateExpression="SET status_doc = :s, last_seen = :t",
             ConditionExpression="attribute_exists(printer_id)",
             ExpressionAttributeValues=_vals(s=status.model_dump_json(), t=seen.isoformat()),
+        )
+
+    def save_timing(self, printer_id: str, timing: PrintTiming) -> None:
+        """Histórico de tempo (estimado x real), gravado a cada recibo concluído."""
+        self.db.update_item(
+            TableName=self.t["printers"],
+            Key=_item(printer_id=printer_id),
+            UpdateExpression="SET timing_doc = :t",
+            ConditionExpression="attribute_exists(printer_id)",
+            ExpressionAttributeValues=_vals(t=timing.model_dump_json()),
         )
 
     def printers_for_connector(self, connector_id: str) -> list[Printer]:
