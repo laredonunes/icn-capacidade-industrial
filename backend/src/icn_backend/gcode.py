@@ -16,6 +16,7 @@ import math
 import re
 from datetime import datetime
 
+from icn_backend.catalog import Bed
 from icn_backend.models import BuildVolume, GcodeAnalysis, GcodeBounds
 
 BINARY_MAGIC = b"GCDE"  # .bgcode da Prusa
@@ -288,9 +289,16 @@ def slicer_name(slicer: str) -> str:
 
 
 def check(
-    analysis: GcodeAnalysis, volume: BuildVolume | None, start: datetime, end: datetime
+    analysis: GcodeAnalysis,
+    volume: BuildVolume | None,
+    start: datetime,
+    end: datetime,
+    bed: Bed | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Devolve (problemas, avisos). Problemas impedem a reserva de seguir."""
+    """Devolve (problemas, avisos). Problemas impedem a reserva de seguir.
+
+    `bed` (do catálogo) diz onde fica a área nas coordenadas da máquina; sem ele,
+    a área vai de 0 ao volume (o comum, exceto deltas, com origem no centro)."""
     problems: list[str] = []
     warnings: list[str] = []
 
@@ -317,11 +325,12 @@ def check(
                 f"a peça não cabe na mesa ({volume.x_mm}×{volume.y_mm}×{volume.z_mm} mm): " + ", ".join(too_big)
             )
         else:
+            x0, y0 = (bed.x_min, bed.y_min) if bed else (0.0, 0.0)
             outside = (
-                b.x_min < -FIT_TOLERANCE_MM
-                or b.y_min < -FIT_TOLERANCE_MM
-                or b.x_max > volume.x_mm + FIT_TOLERANCE_MM
-                or b.y_max > volume.y_mm + FIT_TOLERANCE_MM
+                b.x_min < x0 - FIT_TOLERANCE_MM
+                or b.y_min < y0 - FIT_TOLERANCE_MM
+                or b.x_max > x0 + volume.x_mm + FIT_TOLERANCE_MM
+                or b.y_max > y0 + volume.y_mm + FIT_TOLERANCE_MM
             )
             if outside:
                 warnings.append(

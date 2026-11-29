@@ -3,10 +3,11 @@
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
+from icn_backend import catalog
 from icn_backend.deps import NowDep, StoreDep, UserDep, own_connector, own_printer
 from icn_backend.lifecycle import expire_overdue
 from icn_backend.models import OPEN_STATES, Connector, Printer, PrinterUpdate, Reservation
-from icn_backend.store import Conflict
+from icn_backend.store import Conflict, NotFound
 
 router = APIRouter(tags=["fornecedor"])
 
@@ -59,6 +60,8 @@ def my_printers(user: UserDep, store: StoreDep) -> list[Printer]:
 @router.patch("/printers/{printer_id}")
 def update_printer(printer_id: str, body: PrinterUpdate, user: UserDep, store: StoreDep) -> Printer:
     printer, _ = own_printer(store, printer_id, user)
+    if body.model_id and catalog.get(body.model_id) is None:
+        raise NotFound(f"modelo {body.model_id} não está no catálogo")
     # revalida o objeto inteiro (model_copy não valida os campos novos)
     updated = Printer.model_validate({**printer.model_dump(), **body.model_dump(exclude_unset=True)})
     if updated.published:

@@ -72,7 +72,7 @@ def test_publish_requires_details(client):
     publish(client, printer["printer_id"])
     client.put("/agent/printers/k1", json={"local_id": "k1", "name": "K1", "adapter": "creality", "model": ""}, headers=agent(key))
     mine = client.get("/printers/mine", headers=user(PROVIDER)).json()[0]
-    assert mine["model"] == "K1" and mine["price_per_hour"] == 10 and mine["published"] is True
+    assert mine["model"] == "Creality K1" and mine["price_per_hour"] == 10 and mine["published"] is True
 
 
 def test_marketplace_filters(client):

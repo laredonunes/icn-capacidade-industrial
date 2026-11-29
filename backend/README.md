@@ -39,6 +39,7 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | todos | `GET /marketplace/printers` | vitrine; filtros `state`, `city`, `material`, `kind`, `max_price`, `online` |
 | todos | `GET /marketplace/printers/{id}` · `/slots?day=AAAA-MM-DD` | detalhe · horários livres (blocos de 30 min) |
 | todos | `GET /public/receipts/{reservation_id}` | confere publicamente o recibo de uma produção |
+| todos | `GET /printer-models?q=` · `GET /printer-models/{id}` | catálogo de modelos (mesa, altura, bicos, materiais) para preencher o cadastro |
 | conector | `POST /pair/start` · `POST /pair/poll` | pareamento |
 | pessoa | `POST /pair/confirm` | confirma o código mostrado no conector |
 | fornecedor | `GET /connectors` | seus conectores, online ou não, com as impressoras |
@@ -54,6 +55,12 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | conector | `POST /agent/heartbeat` | status de todas as impressoras; recebe pedidos de cancelamento |
 | conector | `GET /agent/jobs/next` | próxima reserva cujo horário começou (204 se não houver) |
 | conector | `POST /agent/jobs/{id}/started` · `/receipt` | início · recibo (liquida os créditos) |
+
+**Catálogo de modelos:** `src/icn_backend/data/printer_models.json`, gerado dos
+perfis do OrcaSlicer por `uv run python scripts/import_printer_models.py` (rode de
+novo para atualizar). Quando o conector informa um modelo reconhecido, o volume,
+o bico e os materiais vêm do catálogo; a posição da mesa (deltas têm origem no
+centro) entra na conferência do G-code.
 
 - **Pessoa:** `Authorization: Bearer <token de sessão do Clerk>`. No Next.js,
   `await getToken()` do `@clerk/nextjs`.

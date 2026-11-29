@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter
 
+from icn_backend import catalog
 from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
 from icn_backend.gcode import GcodeAnalyzer, GcodeRejected, check
 from icn_backend.lifecycle import expire_overdue
@@ -85,7 +86,8 @@ def submit(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> 
     size, digest = store.hash_upload(r, analyzer.feed_bytes)
     analysis = analyzer.finish()
     printer, _ = store.get_printer(r.printer_id)
-    problems, warnings = check(analysis, printer.build_volume, r.start, r.end)
+    spec = catalog.get(printer.model_id) if printer.model_id else None
+    problems, warnings = check(analysis, printer.build_volume, r.start, r.end, bed=spec.bed if spec else None)
     if problems:
         raise GcodeRejected("; ".join(problems))
     ready = r.model_copy(

@@ -16,7 +16,8 @@ import {
   MachineBadge,
   ReservationBadge,
 } from "@/components/ui";
-import { useApi, useResource, type Printer, type Reservation, type Window } from "@/lib/api";
+import { ModelPicker } from "@/components/ModelPicker";
+import { useApi, useResource, type Printer, type PrinterModelSpec, type Reservation, type Window } from "@/lib/api";
 import { credits, fmtRange, WEEKDAYS } from "@/lib/format";
 
 export default function EditPrinterPage() {
@@ -69,6 +70,8 @@ function EditForm({ printer, onSaved }: { printer: Printer; onSaved: () => void 
   const api = useApi();
   const [name, setName] = useState(printer.name);
   const [model, setModel] = useState(printer.model);
+  const [modelId, setModelId] = useState<string | null>(printer.model_id);
+  const [filled, setFilled] = useState(false);
   const [description, setDescription] = useState(printer.description);
   const [materials, setMaterials] = useState(printer.materials.join(", "));
   const [nozzle, setNozzle] = useState(printer.nozzle_mm?.toString() ?? "");
@@ -85,13 +88,14 @@ function EditForm({ printer, onSaved }: { printer: Printer; onSaved: () => void 
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => setSaved(false), [name, model, description, materials, nozzle, vol, price, city, uf, rows]);
+  useEffect(() => setSaved(false), [name, model, modelId, description, materials, nozzle, vol, price, city, uf, rows]);
 
   function body(published: boolean) {
     const volume = vol.x && vol.y && vol.z ? { x_mm: Number(vol.x), y_mm: Number(vol.y), z_mm: Number(vol.z) } : null;
     return {
       name: name.trim(),
       model: model.trim(),
+      model_id: modelId,
       description: description.trim(),
       materials: materials.split(",").map((m) => m.trim()).filter(Boolean),
       nozzle_mm: nozzle ? Number(nozzle.replace(",", ".")) : null,
@@ -117,6 +121,21 @@ function EditForm({ printer, onSaved }: { printer: Printer; onSaved: () => void 
     }
   }
 
+  /** Modelo escolhido no catálogo: volume vem dele; bico e materiais, se estiverem vazios. */
+  function pickModel(spec: PrinterModelSpec) {
+    setModel(spec.name);
+    setModelId(spec.model_id);
+    const v = spec.build_volume;
+    setVol({ x: String(v.x_mm), y: String(v.y_mm), z: String(v.z_mm) });
+    const current = Number(nozzle.replace(",", "."));
+    if (!nozzle || !spec.nozzles_mm.includes(current)) {
+      const preferred = spec.nozzles_mm.includes(0.4) ? 0.4 : spec.nozzles_mm[0];
+      if (preferred) setNozzle(preferred.toLocaleString("pt-BR"));
+    }
+    if (!materials.trim() && spec.materials.length) setMaterials(spec.materials.join(", "));
+    setFilled(true);
+  }
+
   const setRow = (i: number, patch: Partial<DayRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   return (
@@ -127,11 +146,20 @@ function EditForm({ printer, onSaved }: { printer: Printer; onSaved: () => void 
       <div className="space-y-6 p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome no marketplace"><input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
-          <Field label="Modelo"><input value={model} onChange={(e) => setModel(e.target.value)} placeholder="Creality K1" className={inputClass} /></Field>
+          <ModelPicker
+            value={model}
+            modelId={modelId}
+            onText={(text) => {
+              setModel(text);
+              setModelId(null);
+              setFilled(false);
+            }}
+            onPick={pickModel}
+          />
           <Field label="Materiais" hint="Separe por vírgula."><input value={materials} onChange={(e) => setMaterials(e.target.value)} placeholder="PLA, PETG, ABS" className={inputClass} /></Field>
           <Field label="Bico (mm)"><input value={nozzle} onChange={(e) => setNozzle(e.target.value)} placeholder="0,4" inputMode="decimal" className={inputClass} /></Field>
         </div>
-        <Field label="Volume útil (mm)">
+        <Field label="Volume útil (mm)" hint={filled ? "Preenchido pelo catálogo. Ajuste se a sua máquina for diferente." : undefined}>
           <div className="grid grid-cols-3 gap-2">
             {(["x", "y", "z"] as const).map((axis) => (
               <input key={axis} value={vol[axis]} onChange={(e) => setVol({ ...vol, [axis]: e.target.value.replace(/\D/g, "") })} placeholder={axis.toUpperCase()} inputMode="numeric" className={inputClass} />

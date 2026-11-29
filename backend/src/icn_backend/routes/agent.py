@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query, Response
 from icn_connector.proof import Receipt
 from pydantic import BaseModel
 
+from icn_backend import catalog
 from icn_backend.deps import ConnectorDep, NowDep, SettingsDep, StoreDep
 from icn_backend.models import (
     AT_MACHINE,
@@ -52,6 +53,10 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
     if body.local_id != local_id:
         raise Conflict("local_id do caminho e do corpo diferem")
     existing = _by_local_id(store, connector).get(local_id)
+    # o que o conector não sabe (volume, bico) vem do catálogo, se o modelo for reconhecido
+    spec = catalog.match(body.model) if body.model else None
+    build_volume = body.build_volume or (spec.build_volume if spec else None)
+    nozzle_mm = body.nozzle_mm or (0.4 if spec and 0.4 in spec.nozzles_mm else None)
     if existing is None:
         printer = Printer(
             printer_id=uuid.uuid4().hex[:12],
@@ -61,9 +66,11 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
             name=body.name,
             kind=body.kind,
             adapter=body.adapter,
-            model=body.model,
-            build_volume=body.build_volume,
-            nozzle_mm=body.nozzle_mm,
+            model=spec.name if spec else body.model,
+            model_id=spec.model_id if spec else None,
+            build_volume=build_volume,
+            nozzle_mm=nozzle_mm,
+            materials=spec.materials if spec else [],
             created_at=now,
         )
         store.create_printer(printer)
@@ -72,9 +79,10 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
         update={
             "adapter": body.adapter,
             "kind": body.kind,
-            "model": existing.model or body.model,
-            "build_volume": existing.build_volume or body.build_volume,
-            "nozzle_mm": existing.nozzle_mm or body.nozzle_mm,
+            "model": existing.model or (spec.name if spec else body.model),
+            "model_id": existing.model_id or (spec.model_id if spec and not existing.model else None),
+            "build_volume": existing.build_volume or build_volume,
+            "nozzle_mm": existing.nozzle_mm or nozzle_mm,
         }
     )
     store.save_printer(updated)

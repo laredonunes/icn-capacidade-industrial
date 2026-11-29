@@ -22,6 +22,20 @@ export interface MachineStatus {
   job: { file_name: string | null; progress: number; elapsed_s: number | null; remaining_s: number | null } | null;
 }
 
+/** Modelo do catálogo (GET /printer-models), gerado dos perfis do OrcaSlicer. */
+export interface PrinterModelSpec {
+  model_id: string;
+  vendor: string;
+  name: string;
+  build_volume: BuildVolume;
+  bed: { shape: "rect" | "round"; x_min: number; y_min: number; x_max: number; y_max: number };
+  nozzles_mm: number[];
+  max_speed_mm_s: number | null;
+  max_accel_mm_s2: number | null;
+  gcode_flavor: string | null;
+  materials: string[];
+}
+
 export interface PublicPrinter {
   printer_id: string;
   name: string;
@@ -46,6 +60,7 @@ export interface Printer {
   kind: MachineKind;
   adapter: string;
   model: string;
+  model_id: string | null;
   build_volume: BuildVolume | null;
   materials: string[];
   nozzle_mm: number | null;

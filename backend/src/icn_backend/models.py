@@ -66,6 +66,7 @@ class Printer(BaseModel):
     adapter: str
     # detalhes que o dono completa (o conector preenche o que conseguir)
     model: str = ""
+    model_id: str | None = Field(None, description="modelo no catálogo (GET /printer-models)")
     build_volume: BuildVolume | None = None
     materials: list[str] = Field(default_factory=list)
     nozzle_mm: float | None = None
@@ -83,6 +84,7 @@ class Printer(BaseModel):
 class PrinterUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=80)
     model: str | None = Field(None, max_length=80)
+    model_id: str | None = Field(None, max_length=80)
     build_volume: BuildVolume | None = None
     materials: list[str] | None = Field(None, max_length=20)
     nozzle_mm: float | None = Field(None, gt=0, le=5)
