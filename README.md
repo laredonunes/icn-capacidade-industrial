@@ -1,39 +1,82 @@
 # ICN Capacidade Industrial
 
-> Uma rede de capacidade produtiva distribuída: impressoras 3D e CNCs ociosas
-> recebem trabalhos, e cada peça produzida gera um recibo verificável que lastreia
-> o token de capacidade.
+> Um marketplace de capacidade produtiva: impressoras 3D paradas recebem trabalhos
+> de quem precisa de peças, e cada impressão concluída gera um recibo verificável
+> que libera o pagamento ao fornecedor.
 
 Projeto do time **ICN Capacidade Industrial** para o [Hack Brasil 2026](https://hackbrasil.com/),
 trilha **Logística & automação**.
 
+**No ar**
+- Site: https://laredonunes.github.io/icn-capacidade-industrial/
+- API: https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/health
+- Conector (Windows e Linux): [última versão](https://github.com/laredonunes/icn-capacidade-industrial/releases/latest)
+
 ## O problema
 
-Muitas impressoras 3D e CNCs passam a maior parte do tempo paradas, e quem
-precisa de uma peça não sabe onde há capacidade disponível. Mesmo quando encontra,
-não tem como confirmar que o trabalho foi executado como combinado.
+Muitas impressoras 3D passam a maior parte do tempo paradas, e quem precisa de uma
+peça não sabe onde há capacidade disponível. Mesmo quando encontra, não sabe se a
+peça cabe na máquina nem quanto tempo vai levar, e não tem como confirmar que o
+trabalho foi executado como combinado.
 
 ## A solução
 
-1. **Conector**: um agente que roda ao lado da máquina, fala com ela pela API do
-   fabricante (OctoPrint e outros) e expõe uma interface única para a plataforma.
-2. **Prova de execução**: cada job gera um recibo com o hash do arquivo executado e
-   da telemetria coletada. O recibo não pode ser alterado sem que o hash mude.
-3. **Tokenização da capacidade**: horas-máquina e trabalhos concluídos viram tokens
-   lastreados nesses recibos. O token representa **capacidade produtiva e produção
-   comprovada**. Não é participação, investimento nem promessa de rendimento.
+1. **Conector**: um app que roda ao lado da máquina, na rede local. Ele fala com a
+   impressora pela API dela (Klipper/Moonraker, OctoPrint, Creality K1), lê os
+   limites reais da máquina e mantém a plataforma informada. É sempre ele que
+   chama a nuvem, então funciona atrás do roteador sem abrir porta.
+2. **Marketplace**: o fornecedor publica a máquina com preço por hora, região,
+   materiais e agenda. O consumidor envia o G-code **antes** de reservar: a
+   plataforma diz se a peça cabe na mesa e quanto tempo vai levar, e sugere
+   quantos blocos de 30 minutos reservar.
+3. **Prova de execução**: cada impressão gera um recibo com o hash do arquivo
+   executado e da telemetria coletada. O recibo não pode ser alterado sem que o
+   hash mude, e qualquer pessoa pode conferi-lo pelo link público.
+4. **Créditos de hora-máquina**: o consumidor reserva com créditos, que ficam
+   bloqueados. Um recibo válido de impressão concluída paga o fornecedor;
+   falha, cancelamento ou recibo inválido devolvem os créditos. Os créditos só
+   servem para reservar: não são investimento, não rendem e não podem ser
+   negociados. A compra de créditos é simulada nesta versão.
+
+### Tempo e tamanho da peça
+
+- **Análise do G-code**: lê o tempo estimado pelo fatiador (Cura, PrusaSlicer,
+  OrcaSlicer, Bambu Studio, Simplify3D) ou calcula pelos movimentos, e mede a
+  peça pelos movimentos que extrudam.
+- **Catálogo de modelos**: 425 modelos de 75 fabricantes, com mesa e volume de
+  impressão, importados dos perfis abertos do OrcaSlicer e atualizados por um
+  workflow mensal.
+- **Limites reais**: quando a máquina informa os próprios limites (Klipper,
+  OctoPrint), eles valem mais que o catálogo.
+- **Calibração**: cada recibo compara o tempo real com o estimado. Depois de 3
+  impressões, as estimativas daquela máquina passam a ser corrigidas pelo
+  histórico dela.
+
+## Como funciona
+
+```
+ site (Next.js + Clerk) ──▶ API Gateway ──▶ Lambda (FastAPI) ──▶ DynamoDB
+        │                                          │
+        └── envio do G-code (URL pré-assinada) ──▶ S3
+ conector (1..N impressoras) ──▶ /agent/*  (status, trabalhos, recibos)
+```
 
 ## Estrutura
 
-| Pasta | Conteúdo | Estado |
-|---|---|---|
-| [`connector/`](connector/) | agente da máquina (Python): adapters, API e recibos | ✅ tela de status (.exe), simulador, Creality K1, Klipper, OctoPrint |
-| [`backend/`](backend/) | plataforma: cadastro de máquinas, fila de pedidos | a fazer |
-| [`contracts/`](contracts/) | registro on-chain dos recibos / token de capacidade | a fazer |
-| [`frontend/`](frontend/) | painel de máquinas e pedidos | a fazer |
-| [`docs/`](docs/) | arquitetura e pitch | — |
+| Pasta | Conteúdo |
+|---|---|
+| [`connector/`](connector/) | app da máquina (Python): adapters Klipper/Moonraker, OctoPrint, Creality K1 e simulador; tela de status (.exe); recibos |
+| [`backend/`](backend/) | API (FastAPI no AWS Lambda): pareamento, marketplace, reservas, análise do G-code, catálogo, créditos |
+| [`frontend/`](frontend/) | site (Next.js estático no GitHub Pages): marketplace, reservas, carteira, área do fornecedor |
+| [`infra/`](infra/) | Terraform da AWS (sa-east-1) |
+| [`contracts/`](contracts/) | próximo passo: registrar os hashes dos recibos em registro público; ainda não implementado |
 
-## Início rápido (sem hardware)
+## Experimente
+
+**Sem login**: abra o [site](https://laredonunes.github.io/icn-capacidade-industrial/)
+e veja o marketplace.
+
+**Sem hardware**, o conector com uma impressora simulada:
 
 ```bash
 cd connector
@@ -41,8 +84,19 @@ uv sync
 ICN_SIM_SPEED=10 uv run icn-connector run samples/cubo.gcode
 ```
 
-Veja [`connector/README.md`](connector/README.md) para a API completa e como
-conectar uma impressora real.
+**Com uma máquina**: baixe o [conector](https://github.com/laredonunes/icn-capacidade-industrial/releases/latest),
+abra, entre no site com o código que ele mostra e publique a máquina em
+*Fornecedor*. Detalhes em [`connector/README.md`](connector/README.md).
+
+## Testes
+
+```bash
+cd backend && uv run pytest      # API
+cd connector && uv run pytest    # conector
+cd frontend && npm ci && npx tsc --noEmit && npx next build   # site
+```
+
+Os três rodam no GitHub Actions a cada push e pull request.
 
 ## Time
 
