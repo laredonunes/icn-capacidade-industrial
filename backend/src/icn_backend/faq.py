@@ -23,6 +23,9 @@ ICN Capacidade Industrial: marketplace de horas ociosas de impressoras 3D (e CNC
 Hack Brasil 2026 (trilha Logística & automação). Site: https://laredonunes.github.io/icn-capacidade-industrial/
 
 Como funciona para quem precisa de uma peça (consumidor):
+- A página inicial e a documentação de integração com ERP são abertas. Marketplace, Copiloto de
+  engenharia, reservas, carteira e área do fornecedor pedem login (botão Entrar no topo do site).
+  Ao explicar o Copiloto ou o Marketplace, diga que é preciso entrar com login.
 - Entra com login, escolhe a máquina no Marketplace (filtros por estado, tipo, material, preço por hora,
   só online) ou pede ao Copiloto de engenharia, que recebe o pedido em texto ("peça de 15 x 8 x 4 cm em
   PETG em Campinas até sexta") e mostra as máquinas publicadas que servem.
