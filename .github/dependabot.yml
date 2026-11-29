@@ -1,0 +1,18 @@
+# Dependabot: PRs quando sai versão nova das ações usadas nos workflows.
+# Todo dia 1, num PR só (grupo) para as versões menores, para não encher a fila.
+# Versões principais novas vêm em PR à parte: costumam ter mudança incompatível
+# (ex.: o setup-uv deixou de publicar a tag "v10"), então vale ler as notas.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Ações"
+    groups:
+      acoes-menores:
+        update-types: [minor, patch]

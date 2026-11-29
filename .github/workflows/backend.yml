@@ -6,7 +6,7 @@ on:
   push:
     paths: ["backend/**", "connector/**", "infra/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", "infra/**"]
+    paths: ["backend/**", "infra/**", ".github/workflows/backend.yml"]
   workflow_dispatch:
     inputs:
       deploy:

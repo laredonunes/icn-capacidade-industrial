@@ -4,7 +4,7 @@ on:
   push:
     paths: ["connector/**", ".github/workflows/connector.yml"]
   pull_request:
-    paths: ["connector/**"]
+    paths: ["connector/**", ".github/workflows/connector.yml"]
 
 jobs:
   test:
