@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter
 
 from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
+from icn_backend.gcode import GcodeAnalyzer, GcodeRejected, check
 from icn_backend.lifecycle import expire_overdue
 from icn_backend.models import (
     AT_MACHINE,
@@ -71,15 +72,30 @@ def new_upload_url(reservation_id: str, user: UserDep, store: StoreDep, settings
 
 @router.post("/{reservation_id}/submit")
 def submit(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> Reservation:
-    """Depois do PUT na URL de upload: confere o arquivo e deixa a reserva pronta."""
+    """Depois do PUT na URL de upload: confere o arquivo e deixa a reserva pronta.
+
+    Lê o G-code e recusa (422, reserva continua esperando outro arquivo) se a peça
+    não cabe na mesa ou se o tempo estimado passa do horário reservado."""
     r = store.get_reservation(reservation_id)
     if r.consumer_id != user.user_id:
         raise NotFound(f"reserva {reservation_id} não encontrada")
     if r.state is not ReservationState.BOOKED:
         raise Conflict(f"a reserva já está em '{r.state}'")
-    size, digest = store.hash_upload(r)
+    analyzer = GcodeAnalyzer()
+    size, digest = store.hash_upload(r, analyzer.feed_bytes)
+    analysis = analyzer.finish()
+    printer, _ = store.get_printer(r.printer_id)
+    problems, warnings = check(analysis, printer.build_volume, r.start, r.end)
+    if problems:
+        raise GcodeRejected("; ".join(problems))
     ready = r.model_copy(
-        update={"file_size": size, "file_sha256": digest, "state": ReservationState.READY, "updated_at": now}
+        update={
+            "file_size": size,
+            "file_sha256": digest,
+            "analysis": analysis.model_copy(update={"warnings": warnings}),
+            "state": ReservationState.READY,
+            "updated_at": now,
+        }
     )
     store.save_reservation(ready, expected={ReservationState.BOOKED})
     return ready

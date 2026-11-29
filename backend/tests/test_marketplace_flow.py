@@ -291,3 +291,35 @@ def test_next_job_only_for_ready_printers(client, aws, clock):
     assert client.get("/agent/jobs/next?ready=outra", headers=agent(key)).status_code == 204
     job = client.get("/agent/jobs/next?ready=k1&ready=outra", headers=agent(key))
     assert job.status_code == 200 and job.json()["reservation_id"] == rid
+
+
+def test_submit_reads_gcode_and_rejects_what_does_not_fit(client, aws):
+    _, printer = provider_with_printer(client)  # mesa 220×220×250
+    buy(client, 100)
+    rid = book(client, printer["printer_id"], START, END).json()["reservation"]["reservation_id"]
+    s3 = aws.client("s3")
+    key = f"reservations/{rid}/peca.gcode"
+
+    def submit(content: bytes):
+        s3.put_object(Bucket="t-gcode", Key=key, Body=content)
+        return client.post(f"/reservations/{rid}/submit", headers=user(CONSUMER))
+
+    huge = b";TIME:600\nM83\nG0 X0 Y0\nG1 X300 Y0 E5\n"
+    r = submit(huge)
+    assert r.status_code == 422
+    assert "não cabe na mesa" in r.json()["detail"]
+
+    slow = b";TIME:10800\n;Generated with Cura_SteamEngine 5.6.0\nM83\nG0 X10 Y10\nG1 X60 Y10 E5\n"
+    r = submit(slow)
+    assert r.status_code == 422
+    assert r.json()["detail"] == "a impressão está estimada em 3h pelo Cura, mas a reserva tem 2h: reserve mais tempo"
+    assert client.get(f"/reservations/{rid}", headers=user(CONSUMER)).json()["state"] == "booked"
+
+    good = b";TIME:6000\n;Generated with Cura_SteamEngine 5.6.0\nM104 S210\nM83\nG0 X10 Y10\nG1 X60 Y40 Z0.2 E5\n"
+    r = submit(good)
+    assert r.status_code == 200, r.text
+    analysis = r.json()["analysis"]
+    assert analysis["estimated_s"] == 6000 and analysis["estimate_source"] == "fatiador"
+    assert analysis["bounds"]["x_max"] == 60 and analysis["max_nozzle_c"] == 210
+    assert analysis["warnings"] == []
+    assert r.json()["state"] == "ready"

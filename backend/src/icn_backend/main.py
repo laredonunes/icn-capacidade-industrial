@@ -19,6 +19,7 @@ from mangum import Mangum
 from icn_backend import __version__
 from icn_backend.auth import AuthError, ClerkVerifier
 from icn_backend.deps import Forbidden, utcnow
+from icn_backend.gcode import GcodeRejected
 from icn_backend.routes import agent, marketplace, pairing, provider, public, reservations, wallet
 from icn_backend.scheduling import ScheduleError
 from icn_backend.settings import Settings
@@ -31,6 +32,7 @@ ERRORS: dict[type[Exception], int] = {
     Forbidden: 403,
     InsufficientCredits: 402,
     ScheduleError: 422,
+    GcodeRejected: 422,
 }
 
 

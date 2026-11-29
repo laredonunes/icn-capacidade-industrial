@@ -214,7 +214,7 @@ resource "aws_lambda_function" "api" {
   handler          = "icn_backend.main.lambda_handler"
   filename         = data.archive_file.lambda.output_path
   source_code_hash = data.archive_file.lambda.output_base64sha256
-  memory_size      = 512
+  memory_size      = 1024 # o submit lê o G-code inteiro (até 50 MB); mais memória = mais CPU
   timeout          = 29
 
   environment {

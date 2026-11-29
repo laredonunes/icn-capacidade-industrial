@@ -75,6 +75,19 @@ export interface Receipt {
   receipt_sha256: string;
 }
 
+export interface GcodeBounds { x_min: number; x_max: number; y_min: number; y_max: number; z_min: number; z_max: number }
+export interface GcodeAnalysis {
+  binary: boolean;
+  slicer: string | null;
+  estimated_s: number | null;
+  estimate_source: "fatiador" | "calculado" | null;
+  bounds: GcodeBounds | null;
+  moves: number;
+  max_nozzle_c: number | null;
+  max_bed_c: number | null;
+  warnings: string[];
+}
+
 export interface Reservation {
   reservation_id: string;
   printer_id: string;
@@ -87,6 +100,7 @@ export interface Reservation {
   file_name: string;
   file_size: number | null;
   file_sha256: string | null;
+  analysis: GcodeAnalysis | null;
   cancel_requested: boolean;
   receipt: Receipt | null;
   receipt_valid: boolean | null;

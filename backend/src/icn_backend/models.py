@@ -6,6 +6,7 @@ Conta (Clerk) ─┬─ fornecedor: Conector ──< Impressora (agenda, preço,
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from icn_connector.models import MachineKind, MachineStatus
 from icn_connector.proof import Receipt
@@ -127,6 +128,31 @@ OPEN_STATES = {ReservationState.BOOKED, ReservationState.READY, ReservationState
 AT_MACHINE = {ReservationState.DISPATCHED, ReservationState.RUNNING}
 
 
+class GcodeBounds(BaseModel):
+    """Limites (mm) dos movimentos que extrudam."""
+
+    x_min: float
+    x_max: float
+    y_min: float
+    y_max: float
+    z_min: float
+    z_max: float
+
+
+class GcodeAnalysis(BaseModel):
+    """O que a plataforma leu do G-code no envio."""
+
+    binary: bool = False
+    slicer: str | None = None
+    estimated_s: int | None = Field(None, description="tempo estimado de impressão")
+    estimate_source: Literal["fatiador", "calculado"] | None = None
+    bounds: GcodeBounds | None = None
+    moves: int = 0
+    max_nozzle_c: int | None = None
+    max_bed_c: int | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
 class Reservation(BaseModel):
     reservation_id: str
     printer_id: str
@@ -140,6 +166,7 @@ class Reservation(BaseModel):
     file_name: str
     file_size: int | None = None
     file_sha256: str | None = None
+    analysis: GcodeAnalysis | None = None
     cancel_requested: bool = False
     receipt: Receipt | None = None
     receipt_valid: bool | None = None

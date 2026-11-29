@@ -10,7 +10,7 @@ Operações que movem créditos usam TransactWriteItems: ou tudo acontece, ou na
 import hashlib
 import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import Any
 
@@ -451,7 +451,8 @@ class Store:
             ExpiresIn=self.settings.download_url_ttl_s,
         )
 
-    def hash_upload(self, r: Reservation) -> tuple[int, str]:
+    def hash_upload(self, r: Reservation, consume: Callable[[bytes], None] | None = None) -> tuple[int, str]:
+        """Tamanho e sha256 do arquivo enviado; `consume` recebe cada pedaço lido."""
         try:
             head = self.s3.head_object(Bucket=self.bucket, Key=self.gcode_key(r))
         except ClientError as exc:
@@ -463,6 +464,8 @@ class Store:
         digest = hashlib.sha256()
         for chunk in iter(lambda: body.read(1 << 20), b""):
             digest.update(chunk)
+            if consume is not None:
+                consume(chunk)
         return size, digest.hexdigest()
 
 

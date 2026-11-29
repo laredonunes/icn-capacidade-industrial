@@ -1,13 +1,13 @@
 "use client";
 
-import { FileUp, ShieldCheck } from "lucide-react";
+import { Clock, FileUp, Ruler, ShieldCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { RequireAuth } from "@/components/AppShell";
 import { Button, Card, Empty, ErrorBox, Loading, PageHeader, ReservationBadge } from "@/components/ui";
-import { uploadToUrl, useApi, useResource, type Reservation } from "@/lib/api";
-import { credits, fmtRange, shortHash } from "@/lib/format";
+import { uploadToUrl, useApi, useResource, type GcodeAnalysis, type Reservation } from "@/lib/api";
+import { credits, fmtDuration, fmtRange, shortHash } from "@/lib/format";
 
 export default function ReservationsPage() {
   return (
@@ -84,6 +84,7 @@ function Row({ r, highlight, onChange }: { r: Reservation; highlight: boolean; o
             {r.file_name} · <span className="font-mono">{credits(r.cost)}</span>
             {r.file_sha256 && <span className="ml-2 font-mono text-xs text-slate-400">sha256 {shortHash(r.file_sha256)}</span>}
           </div>
+          {r.analysis && <Analysis a={r.analysis} />}
           {r.receipt && (
             <Link href={`/recibos/ver?id=${r.reservation_id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline">
               <ShieldCheck className="h-3.5 w-3.5" /> Recibo {r.receipt_valid ? "válido" : "inválido"} · {shortHash(r.receipt.receipt_sha256)}
@@ -109,5 +110,43 @@ function Row({ r, highlight, onChange }: { r: Reservation; highlight: boolean; o
       </div>
       {error && <div className="px-5 pb-4"><ErrorBox message={error} /></div>}
     </Card>
+  );
+}
+
+function slicerName(slicer: string): string {
+  const name = slicer.split(/\s+/)[0];
+  return name.toLowerCase().startsWith("cura") ? "Cura" : name;
+}
+
+/** O que a plataforma leu do G-code: tempo estimado, tamanho da peça e avisos. */
+function Analysis({ a }: { a: GcodeAnalysis }) {
+  const b = a.bounds;
+  return (
+    <div className="space-y-1 text-xs text-slate-600">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {a.estimated_s !== null && (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5 text-slate-400" />
+            {a.estimate_source === "calculado" ? "≈ " : ""}
+            {fmtDuration(a.estimated_s)}
+            <span className="text-slate-400">
+              {a.estimate_source === "fatiador" ? (a.slicer ? `(${slicerName(a.slicer)})` : "(fatiador)") : "(pelos movimentos)"}
+            </span>
+          </span>
+        )}
+        {b && (
+          <span className="inline-flex items-center gap-1 font-mono">
+            <Ruler className="h-3.5 w-3.5 text-slate-400" />
+            {Math.round(b.x_max - b.x_min)}×{Math.round(b.y_max - b.y_min)}×{Math.round(b.z_max)} mm
+          </span>
+        )}
+        {a.max_nozzle_c && <span>bico {a.max_nozzle_c} °C{a.max_bed_c ? ` · mesa ${a.max_bed_c} °C` : ""}</span>}
+      </div>
+      {a.warnings.map((w) => (
+        <div key={w} className="flex items-start gap-1 text-amber-700">
+          <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" /> {w}
+        </div>
+      ))}
+    </div>
   );
 }

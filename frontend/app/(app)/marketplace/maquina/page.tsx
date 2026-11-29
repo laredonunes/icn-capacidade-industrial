@@ -156,7 +156,13 @@ function Booking({ printer }: { printer: PublicPrinter }) {
       setBusy("Enviando o arquivo…");
       await uploadToUrl(created.upload_url, file);
       setBusy("Conferindo o arquivo…");
-      await api(`/reservations/${rid}/submit`, { method: "POST" });
+      try {
+        await api(`/reservations/${rid}/submit`, { method: "POST" });
+      } catch (err) {
+        // arquivo recusado (não cabe na mesa, tempo maior que a reserva…): desfaz a reserva e devolve os créditos
+        await api(`/reservations/${rid}/cancel`, { method: "POST" }).catch(() => undefined);
+        throw new Error(`Arquivo recusado, reserva desfeita e créditos devolvidos: ${(err as Error).message}`);
+      }
       router.push(`/reservas?nova=${rid}`);
     } catch (err) {
       setError((err as Error).message);

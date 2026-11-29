@@ -37,3 +37,11 @@ export function credits(n: number): string {
 export function shortHash(hash: string | null | undefined, size = 12): string {
   return hash ? `${hash.slice(0, size)}…` : "—";
 }
+
+/** 9000 -> "2h30"; 7200 -> "2h"; 1200 -> "20 min" (igual ao backend). */
+export function fmtDuration(seconds: number): string {
+  const h = Math.floor(Math.round(seconds) / 3600);
+  const m = Math.floor((Math.round(seconds) % 3600) / 60);
+  if (h && m) return `${h}h${String(m).padStart(2, "0")}`;
+  return h ? `${h}h` : `${Math.max(m, 1)} min`;
+}
