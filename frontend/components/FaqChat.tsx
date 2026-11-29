@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Bot, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL } from "@/lib/api";
 
 const FAQS = [
@@ -74,6 +74,13 @@ export function FaqChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [question, setQuestion] = useState("");
   const [thinking, setThinking] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // mensagem nova (ou "Pensando…") sempre à vista: rola a conversa até o fim
+  useEffect(() => {
+    const list = listRef.current;
+    if (list && messages.length > 1) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+  }, [messages, thinking]);
 
   function backToOptions() {
     setMessages([WELCOME_MESSAGE]);
@@ -97,7 +104,7 @@ export function FaqChat() {
       <div className="flex items-center gap-2 border-b border-slate-800 px-5 py-3.5 text-sm font-semibold text-white">
         <Bot className="h-4 w-4 text-blue-400" /> Dúvidas frequentes
       </div>
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-slate-950/30 p-4" aria-live="polite">
+      <div ref={listRef} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-slate-950/30 p-4" aria-live="polite">
         {messages.map((message, index) => (
           <div
             key={`${index}-${message.author}`}
