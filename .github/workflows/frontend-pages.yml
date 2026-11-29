@@ -7,10 +7,14 @@ name: frontend-pages
 #   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY  chave pública do Clerk (pk_test_...)
 #   NEXT_PUBLIC_API_URL                URL da API (saída api_url do Terraform).
 #                                      Sem ela, o site procura a API local em 127.0.0.1:8000.
+#
+# Em pull request (ex.: Dependabot) só confere tipos e build; não publica.
 
 on:
   push:
     branches: [main]
+    paths: ["frontend/**", ".github/workflows/frontend-pages.yml"]
+  pull_request:
     paths: ["frontend/**", ".github/workflows/frontend-pages.yml"]
   workflow_dispatch:
 
@@ -18,10 +22,6 @@ permissions:
   contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -43,12 +43,17 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000' }}
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/out
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages

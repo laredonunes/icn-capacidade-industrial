@@ -1,7 +1,11 @@
-# Dependabot: PRs quando sai versão nova das ações usadas nos workflows.
-# Todo dia 1, num PR só (grupo) para as versões menores, para não encher a fila.
-# Versões principais novas vêm em PR à parte: costumam ter mudança incompatível
-# (ex.: o setup-uv deixou de publicar a tag "v10"), então vale ler as notas.
+# Dependabot: PRs quando sai versão nova das ações dos workflows e das
+# bibliotecas do backend (uv) e do site (npm).
+# Todo dia 1. Versões menores e correções vêm juntas num PR por área, para não
+# encher a fila; versões principais novas vêm em PR à parte, porque costumam
+# ter mudança incompatível (ex.: o setup-uv deixou de publicar a tag "v10"),
+# então vale ler as notas antes do merge.
+# Os PRs rodam os testes: backend (pytest) e site (tsc + build), pelos
+# gatilhos de pull_request dos workflows backend e frontend-pages.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,4 +19,31 @@ updates:
       prefix: "Ações"
     groups:
       acoes-menores:
+        update-types: [minor, patch]
+
+  # backend/uv.lock também trava as bibliotecas do conector (dependência local)
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Backend"
+    groups:
+      backend-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Site"
+    groups:
+      site-menores:
         update-types: [minor, patch]
