@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { RequireAuth } from "@/components/AppShell";
+import { InvoicePanel } from "@/components/InvoicePanel";
 import { Button, Card, Empty, ErrorBox, Loading, PageHeader, ReservationBadge } from "@/components/ui";
 import { uploadToUrl, useApi, useResource, type GcodeAnalysis, type Reservation } from "@/lib/api";
 import { credits, fmtDuration, fmtRange, shortHash, slicerName } from "@/lib/format";
@@ -93,6 +94,7 @@ function Row({ r, highlight, onChange }: { r: Reservation; highlight: boolean; o
           {r.state === "failed" && r.receipt_problems.length > 0 && (
             <div className="text-xs text-red-700">{r.receipt_problems.join("; ")} (créditos devolvidos)</div>
           )}
+          <InvoicePanel r={r} role="consumer" onChange={onChange} />
         </div>
         <div className="flex shrink-0 gap-2">
           {r.state === "booked" && (

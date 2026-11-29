@@ -2,15 +2,18 @@
 
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Response
 
-from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
+from icn_backend import billing, invoices
+from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep, WebhooksDep
 from icn_backend.gcode import GcodeRejected
 from icn_backend.inspection import inspect
 from icn_backend.lifecycle import expire_overdue
 from icn_backend.models import (
     AT_MACHINE,
     OPEN_STATES,
+    InvoiceCheck,
+    InvoiceSubmit,
     Reservation,
     ReservationCreate,
     ReservationCreated,
@@ -54,6 +57,7 @@ def create(body: ReservationCreate, user: UserDep, store: StoreDep, settings: Se
         cost=cost(printer.price_per_hour, body.start, body.end),
         state=ReservationState.BOOKED,
         file_name=body.file_name,
+        requires_invoice=store.get_company(user.user_id).requires_invoice,
         created_at=now,
         updated_at=now,
     )
@@ -143,4 +147,35 @@ def cancel(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> 
         flagged = r.model_copy(update={"cancel_requested": True, "updated_at": now})
         store.save_reservation(flagged, expected={r.state})
         return flagged
+    if r.state is ReservationState.AWAITING_INVOICE:
+        raise Conflict("a impressão já foi concluída; a reserva espera a nota fiscal do fornecedor")
     raise Conflict(f"a reserva já terminou ('{r.state}')")
+
+
+def _as_provider(store: Store, reservation_id: str, user_id: str) -> Reservation:
+    r = store.get_reservation(reservation_id)
+    if r.provider_id != user_id:
+        raise NotFound(f"reserva {reservation_id} não encontrada")
+    return r
+
+
+@router.post("/{reservation_id}/invoice")
+def submit_invoice(
+    reservation_id: str, body: InvoiceSubmit, user: UserDep, store: StoreDep, webhooks: WebhooksDep, now: NowDep
+) -> InvoiceCheck:
+    """O fornecedor envia o XML da NFS-e emitida. Se a nota bater, o pagamento sai."""
+    r = _as_provider(store, reservation_id, user.user_id)
+    return billing.submit_invoice(store, webhooks, r, body.xml, "site", now)
+
+
+@router.get("/{reservation_id}/invoice-sample")
+def invoice_sample(reservation_id: str, user: UserDep, store: StoreDep, settings: SettingsDep, now: NowDep) -> Response:
+    """Demonstração: NFS-e de homologação já preenchida com os dados do pedido."""
+    if settings.payments_mode != "simulated":
+        raise HTTPException(404, "só no modo de demonstração")
+    r = _as_provider(store, reservation_id, user.user_id)
+    if r.invoice_request is None:
+        raise Conflict("a reserva não está esperando nota fiscal")
+    xml = invoices.sample_xml(r, r.invoice_request, now)
+    name = f"nfse-exemplo-{invoices.reference(r)}.xml"
+    return Response(xml, media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="{name}"'})

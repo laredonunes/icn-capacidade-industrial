@@ -176,12 +176,19 @@ class ReservationState(StrEnum):
     READY = "ready"  # G-code conferido, esperando o horário
     DISPATCHED = "dispatched"  # conector baixou o arquivo
     RUNNING = "running"
-    COMPLETED = "completed"  # recibo válido: créditos foram para o fornecedor
+    AWAITING_INVOICE = "awaiting_invoice"  # recibo válido, cliente com ERP: créditos esperam a NFS-e
+    COMPLETED = "completed"  # recibo válido (e NFS-e, se exigida): créditos foram para o fornecedor
     CANCELLED = "cancelled"  # créditos devolvidos
     FAILED = "failed"  # falha ou recibo inválido: créditos devolvidos
 
 
-OPEN_STATES = {ReservationState.BOOKED, ReservationState.READY, ReservationState.DISPATCHED, ReservationState.RUNNING}
+OPEN_STATES = {
+    ReservationState.BOOKED,
+    ReservationState.READY,
+    ReservationState.DISPATCHED,
+    ReservationState.RUNNING,
+    ReservationState.AWAITING_INVOICE,
+}
 AT_MACHINE = {ReservationState.DISPATCHED, ReservationState.RUNNING}
 
 
@@ -231,6 +238,9 @@ class Reservation(BaseModel):
     receipt: Receipt | None = None
     receipt_valid: bool | None = None
     receipt_problems: list[str] = Field(default_factory=list)
+    requires_invoice: bool = Field(False, description="cliente com ERP: o pagamento só sai com a NFS-e do fornecedor")
+    invoice_request: "InvoiceRequest | None" = None
+    invoice: "Invoice | None" = None
     created_at: datetime
     updated_at: datetime
 
@@ -372,3 +382,73 @@ class ReceiptCheck(BaseModel):
     valid: bool
     problems: list[str]
     receipt: Receipt
+
+
+# ---- empresa, ERP e nota fiscal de serviço -----------------------------------
+
+
+class Company(BaseModel):
+    """Dados da empresa da conta (fornecedor ou cliente) e da integração com ERP."""
+
+    cnpj: str | None = Field(None, description="só dígitos")
+    legal_name: str | None = None
+    requires_invoice: bool = Field(False, description="como cliente: liberar o pagamento só com a NFS-e")
+    webhook_url: str | None = None
+    webhook_secret: str | None = Field(None, description="assina os webhooks (HMAC-SHA256)")
+    erp_key_created_at: datetime | None = None
+
+
+class CompanyUpdate(BaseModel):
+    cnpj: str | None = Field(None, max_length=18)
+    legal_name: str | None = Field(None, max_length=150)
+    requires_invoice: bool | None = None
+    webhook_url: str | None = Field(None, max_length=500)
+
+
+class ErpKey(BaseModel):
+    erp_key: str = Field(description="mostrada uma única vez")
+    created_at: datetime
+
+
+class InvoiceRequest(BaseModel):
+    """O que a nota precisa ter para ser aceita (gerado quando o recibo é aprovado)."""
+
+    provider_cnpj: str | None
+    taker_cnpj: str | None
+    taker_name: str | None
+    amount_brl: str = Field(description="valor do serviço, ex.: '20.00'")
+    reference: str = Field(description="código que precisa aparecer na descrição do serviço")
+    description: str = Field(description="sugestão de descrição do serviço")
+    requested_at: datetime
+
+
+class Invoice(BaseModel):
+    """NFS-e recebida para a reserva, com o resultado da conferência."""
+
+    access_key: str | None = Field(None, description="chave de acesso da NFS-e Nacional (50 dígitos)")
+    number: str | None = None
+    issued_at: str | None = None
+    provider_cnpj: str | None = None
+    taker_cnpj: str | None = None
+    amount_brl: str | None = None
+    description: str | None = None
+    environment: str | None = Field(None, description="produção ou homologação (tpAmb)")
+    xml_sha256: str
+    accepted: bool
+    problems: list[str] = Field(default_factory=list)
+    signature_checked: bool = Field(False, description="na demonstração a assinatura digital não é conferida")
+    received_at: datetime
+    source: str = Field(description="site ou erp")
+
+
+class InvoiceSubmit(BaseModel):
+    xml: str = Field(min_length=20, max_length=200_000)
+
+
+class InvoiceCheck(BaseModel):
+    accepted: bool
+    problems: list[str]
+    reservation: Reservation
+
+
+Reservation.model_rebuild()

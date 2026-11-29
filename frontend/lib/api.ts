@@ -9,7 +9,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:800
 
 export type MachineKind = "printer_3d" | "cnc";
 export type MachineState = "offline" | "idle" | "working" | "paused" | "error";
-export type ReservationState = "booked" | "ready" | "dispatched" | "running" | "completed" | "cancelled" | "failed";
+export type ReservationState = "booked" | "ready" | "dispatched" | "running" | "awaiting_invoice" | "completed" | "cancelled" | "failed";
 
 export interface Region { city: string; state: string }
 export interface BuildVolume { x_mm: number; y_mm: number; z_mm: number }
@@ -143,8 +143,53 @@ export interface Reservation {
   receipt: Receipt | null;
   receipt_valid: boolean | null;
   receipt_problems: string[];
+  requires_invoice: boolean;
+  invoice_request: InvoiceRequest | null;
+  invoice: Invoice | null;
   created_at: string;
 }
+
+/** O que a NFS-e precisa ter para ser aceita (cliente com ERP). */
+export interface InvoiceRequest {
+  provider_cnpj: string | null;
+  taker_cnpj: string | null;
+  taker_name: string | null;
+  amount_brl: string;
+  reference: string;
+  description: string;
+  requested_at: string;
+}
+
+/** NFS-e recebida para a reserva, com o resultado da conferência. */
+export interface Invoice {
+  access_key: string | null;
+  number: string | null;
+  issued_at: string | null;
+  provider_cnpj: string | null;
+  taker_cnpj: string | null;
+  amount_brl: string | null;
+  description: string | null;
+  environment: string | null;
+  xml_sha256: string;
+  accepted: boolean;
+  problems: string[];
+  signature_checked: boolean;
+  received_at: string;
+  source: "site" | "erp";
+}
+export interface InvoiceCheck { accepted: boolean; problems: string[]; reservation: Reservation }
+
+export interface Company {
+  cnpj: string | null;
+  legal_name: string | null;
+  requires_invoice: boolean;
+  webhook_url: string | null;
+  webhook_secret: string | null;
+  erp_key_created_at: string | null;
+}
+export interface CompanyView { company: Company; has_erp_key: boolean }
+export interface ErpKey { erp_key: string; created_at: string }
+export interface Delivery { event: string; url: string; delivered: boolean; status_code: number | null; error: string | null }
 
 export interface ReservationCreated { reservation: Reservation; upload_url: string | null; upload_expires_in_s: number | null }
 export interface UploadCreated { upload_id: string; upload_url: string; upload_expires_in_s: number }
@@ -195,6 +240,23 @@ export function useApi() {
   const { getToken } = useAuth();
   return useCallback(
     async <T,>(path: string, init: RequestInit = {}): Promise<T> => request<T>(path, init, await getToken()),
+    [getToken],
+  );
+}
+
+/** Como useApi, mas devolve o corpo como texto (ex.: XML). */
+export function useApiText() {
+  const { getToken } = useAuth();
+  return useCallback(
+    async (path: string): Promise<string> => {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new ApiError(response.status, typeof body.detail === "string" ? body.detail : `erro ${response.status}`);
+      }
+      return response.text();
+    },
     [getToken],
   );
 }

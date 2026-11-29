@@ -4,6 +4,8 @@
 - /connectors, /printers . área do fornecedor (login Clerk)
 - /marketplace/* ......... vitrine pública
 - /reservations, /wallet . área do consumidor (login Clerk)
+- /company ............... empresa e integração com ERP (login Clerk)
+- /erp/* ................. ERP do cliente ou do fornecedor (chave icn_ek_)
 - /agent/* ............... conectores (chave icn_ck_)
 - /public/*, /health ..... sem login
 """
@@ -19,8 +21,22 @@ from mangum import Mangum
 from icn_backend import __version__
 from icn_backend.auth import AuthError, ClerkVerifier
 from icn_backend.deps import Forbidden, utcnow
+from icn_backend.erp import HttpNotifier, Notifier, Webhooks
 from icn_backend.gcode import GcodeRejected
-from icn_backend.routes import agent, marketplace, pairing, printer_models, provider, public, reservations, uploads, wallet
+from icn_backend.invoices import InvoiceXmlError
+from icn_backend.routes import (
+    agent,
+    company,
+    erp,
+    marketplace,
+    pairing,
+    printer_models,
+    provider,
+    public,
+    reservations,
+    uploads,
+    wallet,
+)
 from icn_backend.scheduling import ScheduleError
 from icn_backend.settings import Settings
 from icn_backend.store import Conflict, InsufficientCredits, NotFound, Store
@@ -33,6 +49,7 @@ ERRORS: dict[type[Exception], int] = {
     InsufficientCredits: 402,
     ScheduleError: 422,
     GcodeRejected: 422,
+    InvoiceXmlError: 422,
 }
 
 
@@ -41,6 +58,7 @@ def create_app(
     store: Store | None = None,
     verifier: ClerkVerifier | None = None,
     clock: Callable[[], datetime] = utcnow,
+    notifier: Notifier | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ICN Capacidade Industrial", version=__version__)
     app.add_middleware(
@@ -53,6 +71,7 @@ def create_app(
     app.state.store = store or Store(settings)
     app.state.verifier = verifier or ClerkVerifier(settings.clerk_issuer, settings.clerk_authorized_parties)
     app.state.clock = clock
+    app.state.webhooks = Webhooks(notifier or HttpNotifier(), settings.frontend_url)
 
     for exc_type, status in ERRORS.items():
 
@@ -62,7 +81,7 @@ def create_app(
 
         app.add_exception_handler(exc_type, handler)
 
-    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent):
+    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent, company, erp):
         app.include_router(module.router)
     return app
 

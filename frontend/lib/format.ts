@@ -51,3 +51,15 @@ export function slicerName(slicer: string): string {
   const name = slicer.split(/\s+/)[0];
   return name.toLowerCase().startsWith("cura") ? "Cura" : name;
 }
+
+/** 11222333000181 → 11.222.333/0001-81 */
+export function fmtCnpj(cnpj: string | null | undefined): string {
+  const d = (cnpj ?? "").replace(/\D/g, "");
+  if (d.length !== 14) return cnpj || "—";
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+}
+
+export function fmtBrl(value: string | null | undefined): string {
+  if (!value) return "—";
+  return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}

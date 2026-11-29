@@ -22,6 +22,7 @@ from botocore.exceptions import ClientError
 from icn_connector.models import MachineStatus
 
 from icn_backend.models import (
+    Company,
     Connector,
     LedgerEntry,
     Printer,
@@ -444,6 +445,38 @@ class Store:
         if item is None:
             return Wallet(user_id=user_id)
         return Wallet(user_id=user_id, balance=int(item.get("balance", 0)), held=int(item.get("held", 0)))
+
+    # ---- empresa e ERP (no item da carteira, fora do saldo) ------------------
+
+    def get_company(self, user_id: str) -> Company:
+        item = self._get("wallets", user_id=user_id)
+        if not item or "company_doc" not in item:
+            return Company()
+        return Company.model_validate_json(item["company_doc"])
+
+    def save_company(self, user_id: str, company: Company) -> None:
+        self.db.update_item(
+            TableName=self.t["wallets"],
+            Key=_item(user_id=user_id),
+            UpdateExpression="SET company_doc = :c",
+            ExpressionAttributeValues=_vals(c=company.model_dump_json()),
+        )
+
+    def save_erp_key(self, user_id: str, company: Company, key_hash: str) -> None:
+        self.db.update_item(
+            TableName=self.t["wallets"],
+            Key=_item(user_id=user_id),
+            UpdateExpression="SET company_doc = :c, erp_key_hash = :h",
+            ExpressionAttributeValues=_vals(c=company.model_dump_json(), h=key_hash),
+        )
+
+    def get_erp_key_hash(self, user_id: str) -> str | None:
+        item = self._get("wallets", user_id=user_id)
+        return item.get("erp_key_hash") if item else None
+
+    def reservations_for_provider(self, provider_id: str) -> list[Reservation]:
+        result = [r for p in self.printers_for_owner(provider_id) for r in self.reservations_for_printer(p.printer_id)]
+        return sorted(result, key=lambda r: r.start, reverse=True)
 
     def ledger(self, user_id: str, limit: int = 50) -> list[LedgerEntry]:
         items = self._query("ledger", None, "user_id", user_id, forward=False, Limit=limit)

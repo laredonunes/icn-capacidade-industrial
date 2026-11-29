@@ -11,8 +11,8 @@ from fastapi import APIRouter, Query, Response
 from icn_connector.proof import Receipt
 from pydantic import BaseModel
 
-from icn_backend import catalog, timing
-from icn_backend.deps import ConnectorDep, NowDep, SettingsDep, StoreDep
+from icn_backend import billing, catalog, timing
+from icn_backend.deps import ConnectorDep, NowDep, SettingsDep, StoreDep, WebhooksDep
 from icn_backend.models import (
     AT_MACHINE,
     OPEN_STATES,
@@ -191,8 +191,11 @@ def started(reservation_id: str, connector: ConnectorDep, store: StoreDep, now: 
 
 
 @router.post("/jobs/{reservation_id}/receipt")
-def receipt(reservation_id: str, body: Receipt, connector: ConnectorDep, store: StoreDep, now: NowDep) -> ReceiptCheck:
-    """Recibo válido de trabalho concluído paga o fornecedor; o resto devolve ao consumidor."""
+def receipt(
+    reservation_id: str, body: Receipt, connector: ConnectorDep, store: StoreDep, webhooks: WebhooksDep, now: NowDep
+) -> ReceiptCheck:
+    """Recibo válido de trabalho concluído paga o fornecedor (ou, se o cliente exige
+    NFS-e, espera a nota); o resto devolve ao consumidor."""
     r = _connector_reservation(store, reservation_id, connector)
     if r.state not in AT_MACHINE:
         raise Conflict(f"a reserva não está na máquina ('{r.state}')")
@@ -207,7 +210,10 @@ def receipt(reservation_id: str, body: Receipt, connector: ConnectorDep, store: 
             "updated_at": now,
         }
     )
-    store.settle(closed, expected=AT_MACHINE, pay_provider=state is ReservationState.COMPLETED)
+    if state is ReservationState.COMPLETED and r.requires_invoice:
+        billing.await_invoice(store, webhooks, closed, now)  # cliente com ERP: paga só com a NFS-e
+    else:
+        store.settle(closed, expected=AT_MACHINE, pay_provider=state is ReservationState.COMPLETED)
     if state is ReservationState.COMPLETED and (sample := timing.sample_from(r, body)):
         printer, _ = store.get_printer(r.printer_id)
         store.save_timing(r.printer_id, timing.add_sample(printer.timing, sample))

@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends, Header, Request
 
 from icn_backend.auth import AuthError, User, parse_connector_key, secret_matches
+from icn_backend.erp import Webhooks, parse_erp_key
 from icn_backend.models import Connector, Printer
 from icn_backend.settings import Settings
 from icn_backend.store import NotFound, Store
@@ -47,10 +48,25 @@ def current_connector(token: Annotated[str, Depends(bearer)], store: Annotated[S
     return store.get_connector(connector_id)
 
 
+def get_webhooks(request: Request) -> Webhooks:
+    return request.app.state.webhooks
+
+
+def current_erp(token: Annotated[str, Depends(bearer)], store: Annotated[Store, Depends(get_store)]) -> User:
+    """Conta dona da chave do ERP (icn_ek_...)."""
+    user_id, secret = parse_erp_key(token)
+    stored = store.get_erp_key_hash(user_id)
+    if stored is None or not secret_matches(secret, stored):
+        raise AuthError("chave de ERP inválida")
+    return User(user_id=user_id)
+
+
 StoreDep = Annotated[Store, Depends(get_store)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 UserDep = Annotated[User, Depends(current_user)]
 ConnectorDep = Annotated[Connector, Depends(current_connector)]
+WebhooksDep = Annotated[Webhooks, Depends(get_webhooks)]
+ErpUserDep = Annotated[User, Depends(current_erp)]
 
 
 def now(clock: Annotated[Callable[[], datetime], Depends(get_clock)]) -> datetime:

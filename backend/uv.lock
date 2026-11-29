@@ -539,6 +539,7 @@ source = { editable = "." }
 dependencies = [
     { name = "boto3" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "icn-connector" },
     { name = "mangum" },
     { name = "pyjwt", extra = ["crypto"] },
@@ -557,6 +558,7 @@ dev = [
 requires-dist = [
     { name = "boto3", specifier = ">=1.35" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "icn-connector", editable = "../connector" },
     { name = "mangum", specifier = ">=0.19" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.9" },

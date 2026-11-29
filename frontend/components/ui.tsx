@@ -108,6 +108,7 @@ const RESERVATION: Record<ReservationState, [string, Tone]> = {
   ready: ["Agendada", "blue"],
   dispatched: ["Na máquina", "blue"],
   running: ["Produzindo", "blue"],
+  awaiting_invoice: ["Aguardando nota fiscal", "amber"],
   completed: ["Concluída", "green"],
   cancelled: ["Cancelada", "slate"],
   failed: ["Falhou", "red"],

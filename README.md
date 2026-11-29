@@ -32,7 +32,11 @@ trabalho foi executado como combinado.
 3. **Prova de execução**: cada impressão gera um recibo com o hash do arquivo
    executado e da telemetria coletada. O recibo não pode ser alterado sem que o
    hash mude, e qualquer pessoa pode conferi-lo pelo link público.
-4. **Créditos de hora-máquina**: o consumidor reserva com créditos, que ficam
+4. **Integração com ERP**: para clientes com ERP, o pagamento ao fornecedor só
+   sai com a nota fiscal de serviço (NFS-e). A plataforma confere o XML da nota
+   contra a reserva (CNPJs, valor e código da reserva) e avisa os ERPs por
+   webhook. Veja a [documentação da integração](https://laredonunes.github.io/icn-capacidade-industrial/integracao-erp/).
+5. **Créditos de hora-máquina**: o consumidor reserva com créditos, que ficam
    bloqueados. Um recibo válido de impressão concluída paga o fornecedor;
    falha, cancelamento ou recibo inválido devolvem os créditos. Os créditos só
    servem para reservar: não são investimento, não rendem e não podem ser

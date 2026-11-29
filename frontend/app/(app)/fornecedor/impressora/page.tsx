@@ -16,6 +16,7 @@ import {
   MachineBadge,
   ReservationBadge,
 } from "@/components/ui";
+import { InvoicePanel } from "@/components/InvoicePanel";
 import { ModelPicker } from "@/components/ModelPicker";
 import { useApi, useResource, type Printer, type PrinterModelSpec, type Reservation, type Window } from "@/lib/api";
 import { credits, fmtRange, WEEKDAYS } from "@/lib/format";
@@ -304,7 +305,7 @@ function FromMachine({ m }: { m: NonNullable<Printer["machine"]> }) {
 }
 
 function Received({ printerId }: { printerId: string }) {
-  const { data } = useResource<Reservation[]>(`/printers/${printerId}/reservations`, 10_000);
+  const { data, refresh } = useResource<Reservation[]>(`/printers/${printerId}/reservations`, 10_000);
   const list = [...(data ?? [])].sort((a, b) => b.start.localeCompare(a.start));
   return (
     <Card>
@@ -316,12 +317,15 @@ function Received({ printerId }: { printerId: string }) {
       ) : (
         <div className="divide-y divide-slate-100">
           {list.map((r) => (
-            <div key={r.reservation_id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <div className="min-w-0">
-                <div className="font-mono text-sm text-slate-900">{fmtRange(r.start, r.end)}</div>
-                <div className="truncate text-xs text-slate-500">{r.file_name} · {credits(r.cost)}</div>
+            <div key={r.reservation_id} className="px-5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-sm text-slate-900">{fmtRange(r.start, r.end)}</div>
+                  <div className="truncate text-xs text-slate-500">{r.file_name} · {credits(r.cost)}</div>
+                </div>
+                <ReservationBadge state={r.state} />
               </div>
-              <ReservationBadge state={r.state} />
+              <InvoicePanel r={r} role="provider" onChange={refresh} />
             </div>
           ))}
         </div>

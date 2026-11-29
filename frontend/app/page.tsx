@@ -28,6 +28,7 @@ export default function Home() {
             <nav className="flex items-center gap-2 text-sm">
               <Link href="/marketplace" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">Marketplace</Link>
               <Link href="/fornecedor" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">Sou fornecedor</Link>
+              <Link href="/integracao-erp" className="hidden rounded-lg px-3 py-2 text-slate-300 hover:text-white sm:inline">Integração com ERP</Link>
               <Link href="/entrar" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-semibold hover:bg-slate-800">Entrar</Link>
             </nav>
           </div>

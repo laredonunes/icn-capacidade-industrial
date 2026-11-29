@@ -55,7 +55,11 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | conector | `GET /agent/me` · `PUT` · `DELETE /agent/printers/{local_id}` | registra as impressoras ligadas a ele |
 | conector | `POST /agent/heartbeat` | status de todas as impressoras; recebe pedidos de cancelamento |
 | conector | `GET /agent/jobs/next` | próxima reserva cujo horário começou (204 se não houver) |
-| conector | `POST /agent/jobs/{id}/started` · `/receipt` | início · recibo (liquida os créditos) |
+| conector | `POST /agent/jobs/{id}/started` · `/receipt` | início · recibo (liquida os créditos; se o cliente exige NFS-e, a reserva passa a `awaiting_invoice`) |
+| pessoa | `GET` · `PUT /company` | CNPJ, razão social, "pagar só com NFS-e", URL do webhook |
+| pessoa | `POST /company/erp-key` · `/webhook-secret` · `/webhook-test` | chave de API do ERP (mostrada uma vez) · troca o segredo · envia um `ping` |
+| fornecedor | `POST /reservations/{id}/invoice` · `GET .../invoice-sample` | envia o XML da NFS-e · NFS-e de exemplo preenchida (só na demonstração) |
+| ERP | `GET /erp/reservations` · `GET /erp/reservations/{id}` · `POST .../invoice` | chave `icn_ek_`: reservas da conta e envio da NFS-e pelo ERP |
 
 **Catálogo de modelos:** `src/icn_backend/data/printer_models.json`, gerado dos
 perfis do OrcaSlicer por `uv run python scripts/import_printer_models.py`. O

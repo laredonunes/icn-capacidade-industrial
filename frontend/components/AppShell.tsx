@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, SignInButton, UserButton } from "@clerk/react";
-import { CalendarClock, Cpu, Layers, Menu, Store, Wallet, X } from "lucide-react";
+import { Building2, CalendarClock, Cpu, Layers, Menu, Store, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -17,6 +17,9 @@ const NAV = [
   { section: "Fornecedor", items: [
     { href: "/fornecedor", label: "Minhas máquinas", Icon: Cpu },
   ] },
+  { section: "Conta", items: [
+    { href: "/empresa", label: "Empresa e ERP", Icon: Building2 },
+  ] },
 ];
 
 const TITLES: [string, string][] = [
@@ -26,6 +29,7 @@ const TITLES: [string, string][] = [
   ["/fornecedor", "Fornecedor / Minhas máquinas"],
   ["/conectar", "Fornecedor / Conectar conector"],
   ["/recibos", "Prova de produção"],
+  ["/empresa", "Conta / Empresa e ERP"],
 ];
 
 function Balance() {
