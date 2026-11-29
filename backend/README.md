@@ -58,8 +58,9 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | conector | `POST /agent/jobs/{id}/started` · `/receipt` | início · recibo (liquida os créditos) |
 
 **Catálogo de modelos:** `src/icn_backend/data/printer_models.json`, gerado dos
-perfis do OrcaSlicer por `uv run python scripts/import_printer_models.py` (rode de
-novo para atualizar). Quando o conector informa um modelo reconhecido, o volume,
+perfis do OrcaSlicer por `uv run python scripts/import_printer_models.py`. O
+workflow `printer-models` roda isso todo dia 1 e, se algum modelo mudou, roda os
+testes e abre um PR com o resumo (novos, removidos, alterados). Quando o conector informa um modelo reconhecido, o volume,
 o bico e os materiais vêm do catálogo; a posição da mesa (deltas têm origem no
 centro) entra na conferência do G-code.
 

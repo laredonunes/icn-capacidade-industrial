@@ -1,0 +1,82 @@
+name: printer-models
+
+# Todo mês regera o catálogo de modelos de impressora a partir dos perfis do
+# OrcaSlicer (backend/scripts/import_printer_models.py). Se algum modelo mudou,
+# roda os testes do backend, envia a branch catalogo/AAAA-MM e abre um PR.
+#
+# Para o PR ser aberto pelo próprio workflow, o repositório precisa permitir:
+# Settings › Actions › General › "Allow GitHub Actions to create and approve pull
+# requests". Sem isso, a branch é enviada e o resumo da execução traz o link
+# para abrir o PR na mão.
+#
+# PRs abertos com o GITHUB_TOKEN não disparam os outros workflows: por isso os
+# testes rodam aqui, antes do PR.
+on:
+  schedule:
+    - cron: "0 9 1 * *" # dia 1, 06:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: printer-models
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Regerar o catálogo
+        run: uv run --frozen python scripts/import_printer_models.py --report "$RUNNER_TEMP/report.md"
+
+      - name: Houve mudança?
+        id: diff
+        run: |
+          if git diff --quiet -- src/icn_backend/data/printer_models.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Catálogo sem mudanças." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Testes do backend
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          uv sync --frozen
+          uv run pytest -q
+
+      - name: Branch e PR
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="catalogo/$(date -u +%Y-%m)"
+          title="Catálogo de modelos de impressora: $(date -u +%m/%Y)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/icn_backend/data/printer_models.json
+          git commit -q -m "$title" -m "Gerado pelo workflow printer-models a partir dos perfis do OrcaSlicer."
+          git push --force origin "$branch"
+
+          { cat "$RUNNER_TEMP/report.md"; echo; echo "Os testes do backend passaram com o catálogo novo."; } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "PR da branch $branch já aberto: atualizado pelo push." >> "$GITHUB_STEP_SUMMARY"
+          elif ! gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"; then
+            compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+            {
+              echo
+              echo "**O workflow não pôde abrir o PR** (o repositório não permite que o Actions crie PRs)."
+              echo "Abra na mão: $compare"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
