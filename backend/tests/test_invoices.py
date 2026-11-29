@@ -116,6 +116,15 @@ def test_company_rules(client):
     assert ok["company"]["webhook_secret"].startswith("whsec_")
 
 
+def test_marketplace_shows_who_issues_invoice(client):
+    _, printer = provider_with_printer(client)
+    pid = printer["printer_id"]
+    assert client.get(f"/marketplace/printers/{pid}").json()["issues_invoice"] is False
+    client.put("/company", json={"cnpj": PROVIDER_CNPJ}, headers=user(PROVIDER))
+    assert client.get(f"/marketplace/printers/{pid}").json()["issues_invoice"] is True
+    assert [p["issues_invoice"] for p in client.get("/marketplace/printers").json()] == [True]
+
+
 def test_without_erp_pays_on_receipt_as_before(client, aws, clock, hooks):
     setup_companies(client, requires_invoice=False)
     rid, _, _ = printed(client, aws, clock)

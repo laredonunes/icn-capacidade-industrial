@@ -79,7 +79,11 @@ export default function ErpDocsPage() {
                 <b>Cliente</b>: em <Link className="text-blue-700 underline" href="/empresa">Empresa e ERP</Link>, cadastre CNPJ e razão social e
                 marque <i>liberar o pagamento só com a NFS-e</i>. Vale para as reservas feitas daí em diante.
               </li>
-              <li><b>Fornecedor</b>: cadastre o CNPJ que emite as notas. Sem ele, nenhuma nota é aceita.</li>
+              <li>
+                <b>Fornecedor</b>: cadastre o CNPJ que emite as notas. Sem ele, nenhuma nota é aceita. No marketplace, as máquinas de
+                fornecedores com CNPJ aparecem com <i>Emite NFS-e</i>; se o cliente exige nota e o fornecedor não emite, a página da máquina
+                avisa antes da reserva.
+              </li>
               <li><b>Os dois, opcional</b>: cadastre a URL do webhook (HTTPS) e gere a chave de API do ERP.</li>
             </ol>
             <p>Sem ERP integrado, o fornecedor também pode enviar o XML pela página da máquina, em <i>Reservas recebidas</i>.</p>

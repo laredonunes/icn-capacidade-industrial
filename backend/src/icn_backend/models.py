@@ -166,6 +166,7 @@ class PublicPrinter(BaseModel):
     availability: list[Window]
     online: bool
     state: str | None
+    issues_invoice: bool = Field(False, description="o fornecedor cadastrou CNPJ: pode emitir NFS-e")
 
 
 # ---- reservas --------------------------------------------------------------

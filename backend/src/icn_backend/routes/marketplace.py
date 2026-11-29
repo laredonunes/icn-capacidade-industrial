@@ -12,7 +12,7 @@ from icn_backend.store import NotFound
 router = APIRouter(prefix="/marketplace", tags=["vitrine"])
 
 
-def _public(p: Printer, now, online_after_s: int) -> PublicPrinter:
+def _public(p: Printer, now, online_after_s: int, issues_invoice: bool) -> PublicPrinter:
     online = (
         p.last_seen is not None
         and (now - p.last_seen).total_seconds() < online_after_s
@@ -34,7 +34,18 @@ def _public(p: Printer, now, online_after_s: int) -> PublicPrinter:
         availability=p.availability,
         online=online,
         state=p.status.state.value if p.status else None,
+        issues_invoice=issues_invoice,
     )
+
+
+def _issues_invoice(store, owner_id: str, cache: dict[str, bool] | None = None) -> bool:
+    """Fornecedor com CNPJ cadastrado em Empresa pode emitir a NFS-e que clientes com ERP exigem."""
+    if cache is not None and owner_id in cache:
+        return cache[owner_id]
+    value = store.get_company(owner_id).cnpj is not None
+    if cache is not None:
+        cache[owner_id] = value
+    return value
 
 
 @router.get("/printers")
@@ -50,6 +61,7 @@ def search(
     online: bool | None = None,
 ) -> list[PublicPrinter]:
     results = []
+    issuers: dict[str, bool] = {}
     for p in store.published_printers():
         if p.price_per_hour is None or p.region is None:
             continue
@@ -63,7 +75,7 @@ def search(
             continue
         if max_price and p.price_per_hour > max_price:
             continue
-        view = _public(p, now, settings.online_after_s)
+        view = _public(p, now, settings.online_after_s, _issues_invoice(store, p.owner_id, issuers))
         if online is not None and view.online != online:
             continue
         results.append(view)
@@ -79,7 +91,8 @@ def _published(store, printer_id: str) -> Printer:
 
 @router.get("/printers/{printer_id}")
 def detail(printer_id: str, store: StoreDep, settings: SettingsDep, now: NowDep) -> PublicPrinter:
-    return _public(_published(store, printer_id), now, settings.online_after_s)
+    printer = _published(store, printer_id)
+    return _public(printer, now, settings.online_after_s, _issues_invoice(store, printer.owner_id))
 
 
 @router.get("/printers/{printer_id}/slots")

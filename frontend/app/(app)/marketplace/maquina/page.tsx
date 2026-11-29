@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, SignInButton } from "@clerk/react";
-import { ArrowLeft, CircleCheck, CircleX, Clock, FileUp, MapPin, Ruler, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, Clock, FileText, FileUp, MapPin, Ruler, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import {
   uploadToUrl,
   useApi,
   useResource,
+  type CompanyView,
   type PublicPrinter,
   type ReservationCreated,
   type Slot,
@@ -82,6 +83,13 @@ function Details({ printer: p }: { printer: PublicPrinter }) {
           <dt className="text-xs text-slate-500">Bico</dt>
           <dd className="mt-0.5 font-mono text-slate-900">{p.nozzle_mm ? `${p.nozzle_mm} mm` : "—"}</dd>
         </div>
+        <div className="col-span-2">
+          <dt className="text-xs text-slate-500">Nota fiscal</dt>
+          <dd className={`mt-0.5 inline-flex items-center gap-1.5 font-medium ${p.issues_invoice ? "text-emerald-700" : "text-slate-600"}`}>
+            <FileText className="h-4 w-4" />
+            {p.issues_invoice ? "Emite NFS-e (fornecedor com CNPJ)" : "Não emite NFS-e (fornecedor sem CNPJ cadastrado)"}
+          </dd>
+        </div>
       </dl>
       <div className="border-t border-slate-100 p-5">
         <div className="text-xs font-semibold text-slate-700">Horário de atendimento</div>
@@ -124,6 +132,8 @@ function Booking({ printer }: { printer: PublicPrinter }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { data: slots, loading } = useResource<Slot[]>(`/marketplace/printers/${printer.printer_id}/slots?day=${day}`);
+  const { data: company } = useResource<CompanyView>("/company");
+  const invoiceConflict = !!company?.company.requires_invoice && !printer.issues_invoice;
 
   const selected = useMemo(() => {
     if (!slots || first === null) return null;
@@ -209,6 +219,16 @@ function Booking({ printer }: { printer: PublicPrinter }) {
     <Card>
       <CardTitle>Reservar horário</CardTitle>
       <div className="space-y-5 p-5">
+        {invoiceConflict && (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Sua empresa exige NFS-e para liberar o pagamento, mas este fornecedor não cadastrou CNPJ e não consegue emitir a nota. Se
+              reservar, depois da impressão os créditos ficam bloqueados esperando uma nota que não vai chegar. Prefira uma máquina marcada
+              com <b>Emite NFS-e</b>, ou desmarque a exigência em <Link href="/empresa" className="font-semibold underline">Empresa e ERP</Link>.
+            </span>
+          </div>
+        )}
         <div>
           <div className="mb-2 text-xs font-semibold text-slate-700">1. O arquivo</div>
           <Show when="signed-in">

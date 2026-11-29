@@ -38,6 +38,7 @@ export interface PrinterModelSpec {
 
 export interface PublicPrinter {
   printer_id: string;
+  issues_invoice: boolean;
   name: string;
   kind: MachineKind;
   model: string;

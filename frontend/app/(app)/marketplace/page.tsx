@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Printer as PrinterIcon, Search, Wrench } from "lucide-react";
+import { FileText, MapPin, Printer as PrinterIcon, Search, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Card, Empty, ErrorBox, inputClass, Loading, MachineBadge, PageHeader } from "@/components/ui";
@@ -100,6 +100,11 @@ function PrinterCard({ printer: p }: { printer: PublicPrinter }) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-center gap-1.5 text-sm text-slate-600">
           <MapPin className="h-4 w-4 text-slate-400" /> {p.region.city} · {p.region.state}
+          {p.issues_invoice && (
+            <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-emerald-700" title="O fornecedor tem CNPJ e pode emitir a nota fiscal de serviço">
+              <FileText className="h-3.5 w-3.5" /> Emite NFS-e
+            </span>
+          )}
         </div>
         {p.materials.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
