@@ -31,6 +31,7 @@ from icn_connector.config import (
     DEFAULT_PORTS,
     PrinterConfig,
     Settings,
+    cloud_api_url,
     delete_credentials,
     load_credentials,
     save_credentials,
@@ -479,10 +480,8 @@ class ConnectorApp:
     # ---- conta -------------------------------------------------------------
 
     def start_pairing(self) -> None:
-        url = self.var_cloud.get().strip().rstrip("/")
-        if not url.startswith(("http://", "https://")):
-            messagebox.showerror("Conectar à conta", "Informe o endereço da plataforma (https://...).", parent=self.root)
-            return
+        url = cloud_api_url(self.var_cloud.get())
+        self.var_cloud.set(url)  # mostra o endereço da API se a pessoa colou o do site
         self._save_settings(cloud_url=url)
         PairDialog(self, url)
 

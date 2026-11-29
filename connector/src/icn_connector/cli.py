@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from icn_connector.adapters import AdapterError, build_adapter
-from icn_connector.config import Settings
+from icn_connector.config import Settings, cloud_api_url
 from icn_connector.proof import Receipt, verify
 from icn_connector.tracker import JobTracker
 
@@ -100,7 +100,7 @@ async def _pair(cloud_url: str) -> int:
     from icn_connector.config import CONFIG_PATH, save_credentials
 
     settings = Settings.load(CONFIG_PATH)
-    url = (cloud_url or settings.cloud_url).rstrip("/")
+    url = cloud_api_url(cloud_url or settings.cloud_url)
     if not url:
         print("informe o endereço da plataforma: icn-connector pair --cloud-url https://...", file=sys.stderr)
         return 2

@@ -23,6 +23,23 @@ CREDENTIALS_PATH = APP_DIR / "credentials.json"
 # API da plataforma em produção (saída api_url do Terraform). ICN_CLOUD_URL troca, ex.: API local.
 DEFAULT_CLOUD_URL = os.environ.get("ICN_CLOUD_URL", "https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com")
 
+# Endereço do site (GitHub Pages), que as pessoas copiam do navegador. Ele só serve páginas e
+# responde 405 a POST: o conector troca pelo endereço da API.
+SITE_HOST = "laredonunes.github.io"
+
+
+def cloud_api_url(url: str) -> str:
+    """Endereço da API a partir do que a pessoa informou (aceita o endereço do site)."""
+    url = (url or "").strip().rstrip("/")
+    if not url:
+        return DEFAULT_CLOUD_URL
+    if "://" not in url:
+        url = "https://" + url
+    if url.split("://", 1)[1].split("/", 1)[0].lower() == SITE_HOST:
+        return DEFAULT_CLOUD_URL
+    return url
+
+
 DEFAULT_PORTS = {"simulator": 0, "moonraker": 7125, "creality": 9999, "octoprint": 80}
 
 
@@ -174,7 +191,9 @@ class Settings:
             except (ValueError, TypeError, KeyError):
                 pass  # arquivo corrompido: volta ao padrão
             else:  # config de versões antigas, sem endereço da plataforma
-                return loaded if loaded.cloud_url else dataclasses.replace(loaded, cloud_url=DEFAULT_CLOUD_URL)
+                # vazio (versões antigas) ou endereço do site: vira o da API
+                fixed = cloud_api_url(loaded.cloud_url)
+                return loaded if fixed == loaded.cloud_url else dataclasses.replace(loaded, cloud_url=fixed)
         return cls(receipts_dir=path.parent / "receipts")
 
     def save(self, path: Path = CONFIG_PATH) -> None:

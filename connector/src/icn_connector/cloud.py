@@ -22,7 +22,7 @@ import httpx
 
 from icn_connector import __version__
 from icn_connector.adapters.base import AdapterError
-from icn_connector.config import Credentials, PrinterConfig
+from icn_connector.config import Credentials, PrinterConfig, cloud_api_url
 from icn_connector.models import MachineInfo, MachineState, MachineStatus, utcnow
 from icn_connector.proof import Receipt, seal, sha256_hex
 from icn_connector.tracker import JobTracker
@@ -58,7 +58,7 @@ class CloudClient:
         if connector_key:
             headers["Authorization"] = f"Bearer {connector_key}"
         self._http = httpx.AsyncClient(
-            base_url=base_url.rstrip("/"), headers=headers, timeout=timeout, transport=transport
+            base_url=cloud_api_url(base_url), headers=headers, timeout=timeout, transport=transport
         )
         self._downloader = downloader
 
@@ -74,6 +74,11 @@ class CloudClient:
             raise CloudAuthError("a plataforma recusou a chave do conector; conecte à conta de novo")
         if response.status_code == 409:
             raise CloudConflict(_detail(response))
+        if response.status_code == 405:
+            raise CloudError(
+                f"o endereço {self._http.base_url} não é a API da plataforma (HTTP 405). "
+                "Use o endereço da API, não o do site, ou deixe o campo vazio para usar o padrão."
+            )
         if response.status_code >= 400 and response.status_code != 428:
             raise CloudError(f"HTTP {response.status_code}: {_detail(response)}")
         return response
