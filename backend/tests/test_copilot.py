@@ -85,6 +85,9 @@ def test_search_only_returns_real_machines_that_fit(client):
     assert [m["printer"]["printer_id"] for m in big["matches"]] == [ids["grande"]]
     assert "1 máquina: a peça não cabe" in big["excluded"]
 
+    pla = client.post("/copilot", json={"text": "peça de 1 x 1 x 1 cm em ABS"}, headers=user(CONSUMER)).json()
+    assert pla["excluded"] == ["2 máquinas: não trabalham com ABS"]
+
     none = client.post("/copilot", json={"text": "peça de 1 x 1 x 1 m em TPU"}, headers=user(CONSUMER)).json()
     assert none["matches"] == [] and "nenhuma máquina" in none["message"]
 

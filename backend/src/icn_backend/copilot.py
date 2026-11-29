@@ -247,7 +247,7 @@ def first_slot(printer: Printer, taken, now: datetime, until: date | None) -> Sl
 def search(store, need: Need, now: datetime, settings: Settings, public) -> tuple[list[Match], list[str]]:
     """`public(printer)` monta a visão da vitrine (online, se emite NFS-e)."""
     dims = need.dims
-    skipped: dict[str, int] = defaultdict(int)
+    skipped: dict[tuple[str, str], int] = defaultdict(int)
     found: list[tuple[tuple, Match]] = []
     for p in store.published_printers():
         if p.price_per_hour is None or p.region is None:
@@ -256,7 +256,7 @@ def search(store, need: Need, now: datetime, settings: Settings, public) -> tupl
         if dims:
             ok = fits(dims, p)
             if ok is False:
-                skipped["a peça não cabe"] += 1
+                skipped[("a peça não cabe", "a peça não cabe")] += 1
                 continue
             if ok:
                 v = p.build_volume
@@ -266,13 +266,14 @@ def search(store, need: Need, now: datetime, settings: Settings, public) -> tupl
         if need.material:
             have = {m.casefold() for m in p.materials}
             if need.material.casefold() not in have:
-                skipped[f"não trabalha com {need.material}"] += 1
+                skipped[(f"não trabalha com {need.material}", f"não trabalham com {need.material}")] += 1
                 continue
             reasons.append(f"trabalha com {need.material}")
         taken = [r for r in store.reservations_for_printer(p.printer_id) if r.state in OPEN_STATES]
         slot = first_slot(p, taken, now, need.deadline)
         if slot is None:
-            skipped["sem horário livre" + (" até o prazo" if need.deadline else " nos próximos 7 dias")] += 1
+            when = " até o prazo" if need.deadline else " nos próximos 7 dias"
+            skipped[("sem horário livre" + when, "sem horário livre" + when)] += 1
             continue
         view: PublicPrinter = public(p)
         region = 2
@@ -297,7 +298,7 @@ def search(store, need: Need, now: datetime, settings: Settings, public) -> tupl
         )
         found.append(((region, not view.online, slot.start, p.price_per_hour), match))
     found.sort(key=lambda item: item[0])
-    excluded = [f"{n} {'máquina' if n == 1 else 'máquinas'}: {why}" for why, n in skipped.items()]
+    excluded = [f"1 máquina: {one}" if n == 1 else f"{n} máquinas: {many}" for (one, many), n in skipped.items()]
     return [m for _, m in found[:MAX_RESULTS]], excluded
 
 
