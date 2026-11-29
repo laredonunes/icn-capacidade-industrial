@@ -41,8 +41,10 @@ Na tela:
    fábrica da Creality e preenche a porta. Cadastre quantas quiser. Na primeira
    execução já vem um **Simulador**, que funciona sem hardware.
 3. Com o conector ligado à conta, as impressoras aparecem no site, na área do
-   fornecedor. Lá você completa preço por hora, região, materiais e agenda, e
-   publica no marketplace.
+   fornecedor. O conector já envia o que a máquina informa sobre si: limites
+   dos eixos, velocidade e bico (Klipper), volume e modelo do perfil
+   (OctoPrint), modelo (Creality de fábrica). Lá você completa preço por hora,
+   região, materiais e agenda, e publica no marketplace.
 4. No horário de cada reserva, o conector baixa o G-code, confere o SHA-256,
    imprime e envia o recibo. Reservas aparecem com **[reserva]** na lista.
 5. **Impressora selecionada** mostra estado, temperaturas e progresso. Também dá
@@ -172,7 +174,8 @@ Ao fim de cada job (concluído, cancelado ou com falha) o conector grava
 ## Adicionando uma máquina nova
 
 1. Crie `src/icn_connector/adapters/<nome>.py` com uma subclasse de
-   `MachineAdapter` (`status`, `start_job`, `pause`, `resume`, `cancel`).
+   `MachineAdapter` (`status`, `start_job`, `pause`, `resume`, `cancel` e,
+   opcional, `info` com modelo, limites e bico).
 2. Registre em `adapters/__init__.py` (`ADAPTERS` e `build_adapter`).
 3. Escreva testes com `httpx.MockTransport` (veja `tests/test_octoprint.py`).
 

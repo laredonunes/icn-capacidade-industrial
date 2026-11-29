@@ -9,8 +9,17 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from icn_connector import __version__
 from icn_connector.adapters.base import AdapterError, MachineAdapter
-from icn_connector.models import JobProgress, MachineKind, MachineState, MachineStatus, Temperature
+from icn_connector.models import (
+    JobProgress,
+    MachineInfo,
+    MachineKind,
+    MachineLimits,
+    MachineState,
+    MachineStatus,
+    Temperature,
+)
 
 AMBIENT_C = 25.0
 
@@ -70,6 +79,17 @@ class SimulatorAdapter(MachineAdapter):
         if job.paused_at is not None:
             return MachineState.PAUSED
         return MachineState.WORKING
+
+    async def info(self) -> MachineInfo | None:
+        if self.kind is not MachineKind.PRINTER_3D:
+            return None
+        return MachineInfo(
+            model="Simulador",
+            limits=MachineLimits(kind="printable", x_min=0, x_max=220, y_min=0, y_max=220, z_max=250),
+            nozzle_mm=0.4,
+            firmware=f"simulador {__version__}",
+            source="simulador",
+        )
 
     async def status(self) -> MachineStatus:
         now = self._clock()

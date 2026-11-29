@@ -3,6 +3,7 @@
 import uuid
 
 from fastapi import APIRouter
+from icn_connector.models import MachineLimits
 
 from icn_backend import catalog
 from icn_backend.deps import NowDep, SettingsDep, StoreDep, UserDep
@@ -11,6 +12,7 @@ from icn_backend.lifecycle import expire_overdue
 from icn_backend.models import (
     AT_MACHINE,
     OPEN_STATES,
+    Printer,
     Reservation,
     ReservationCreate,
     ReservationCreated,
@@ -27,6 +29,18 @@ def _visible(store: Store, reservation_id: str, user_id: str) -> Reservation:
     if user_id not in (r.consumer_id, r.provider_id):
         raise NotFound(f"reserva {reservation_id} não encontrada")
     return r
+
+
+def _machine_context(printer: Printer) -> tuple[tuple[float, float] | None, MachineLimits | None]:
+    """Origem da mesa e limites informados pela máquina, para conferir o G-code.
+    A origem vem do catálogo; sem ele, do que a máquina informou."""
+    limits = printer.machine.limits if printer.machine else None
+    spec = catalog.get(printer.model_id) if printer.model_id else None
+    if spec is not None:
+        return (spec.bed.x_min, spec.bed.y_min), limits
+    if limits is not None:
+        return (limits.x_min, limits.y_min), limits
+    return None, None
 
 
 @router.post("", status_code=201)
@@ -86,8 +100,7 @@ def submit(reservation_id: str, user: UserDep, store: StoreDep, now: NowDep) -> 
     size, digest = store.hash_upload(r, analyzer.feed_bytes)
     analysis = analyzer.finish()
     printer, _ = store.get_printer(r.printer_id)
-    spec = catalog.get(printer.model_id) if printer.model_id else None
-    problems, warnings = check(analysis, printer.build_volume, r.start, r.end, bed=spec.bed if spec else None)
+    problems, warnings = check(analysis, printer.build_volume, r.start, r.end, *_machine_context(printer))
     if problems:
         raise GcodeRejected("; ".join(problems))
     ready = r.model_copy(

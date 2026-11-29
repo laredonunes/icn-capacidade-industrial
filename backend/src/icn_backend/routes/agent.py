@@ -18,6 +18,7 @@ from icn_backend.models import (
     OPEN_STATES,
     AgentJob,
     AgentPrinter,
+    BuildVolume,
     Connector,
     Heartbeat,
     HeartbeatReply,
@@ -53,10 +54,16 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
     if body.local_id != local_id:
         raise Conflict("local_id do caminho e do corpo diferem")
     existing = _by_local_id(store, connector).get(local_id)
-    # o que o conector não sabe (volume, bico) vem do catálogo, se o modelo for reconhecido
+    # ordem: o que o conector mandou > o que a máquina informou > catálogo do modelo
+    machine = body.machine
     spec = catalog.match(body.model) if body.model else None
-    build_volume = body.build_volume or (spec.build_volume if spec else None)
-    nozzle_mm = body.nozzle_mm or (0.4 if spec and 0.4 in spec.nozzles_mm else None)
+    machine_volume = BuildVolume.from_limits(machine.limits) if machine and machine.limits else None
+    build_volume = body.build_volume or machine_volume or (spec.build_volume if spec else None)
+    nozzle_mm = (
+        body.nozzle_mm
+        or (machine.nozzle_mm if machine else None)
+        or (0.4 if spec and 0.4 in spec.nozzles_mm else None)
+    )
     if existing is None:
         printer = Printer(
             printer_id=uuid.uuid4().hex[:12],
@@ -70,6 +77,7 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
             model_id=spec.model_id if spec else None,
             build_volume=build_volume,
             nozzle_mm=nozzle_mm,
+            machine=machine,
             materials=spec.materials if spec else [],
             created_at=now,
         )
@@ -83,6 +91,7 @@ def upsert_printer(local_id: str, body: AgentPrinter, connector: ConnectorDep, s
             "model_id": existing.model_id or (spec.model_id if spec and not existing.model else None),
             "build_volume": existing.build_volume or build_volume,
             "nozzle_mm": existing.nozzle_mm or nozzle_mm,
+            "machine": machine or existing.machine,
         }
     )
     store.save_printer(updated)

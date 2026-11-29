@@ -7,7 +7,7 @@ subclasse de MachineAdapter e registre-a em adapters/__init__.py.
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
-from icn_connector.models import MachineKind, MachineStatus
+from icn_connector.models import MachineInfo, MachineKind, MachineStatus
 
 
 class AdapterError(Exception):
@@ -23,6 +23,11 @@ class MachineAdapter(ABC):
 
     async def close(self) -> None:  # noqa: B027 - opcional para subclasses
         """Libera conexões. Opcional."""
+
+    async def info(self) -> MachineInfo | None:
+        """Modelo, limites dos eixos, bico e firmware, se a máquina informar.
+        Opcional: devolve None quando não sabe ou a máquina está fora do ar."""
+        return None
 
     @abstractmethod
     async def status(self) -> MachineStatus:

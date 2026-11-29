@@ -41,7 +41,7 @@ def test_delta_bed_is_centered():
         bounds=GcodeBounds(x_min=-50, x_max=50, y_min=-50, y_max=50, z_min=0.2, z_max=30),
     )  # fmt: skip
     end = MONDAY_10H.replace(hour=MONDAY_10H.hour + 2)
-    _, warnings = check(analysis, spec.build_volume, MONDAY_10H, end, bed=spec.bed)
+    _, warnings = check(analysis, spec.build_volume, MONDAY_10H, end, origin=(spec.bed.x_min, spec.bed.y_min))
     assert not any("fora da área" in w for w in warnings)
     _, warnings = check(analysis, spec.build_volume, MONDAY_10H, end)  # sem catálogo: parece fora
     assert any("fora da área" in w for w in warnings)

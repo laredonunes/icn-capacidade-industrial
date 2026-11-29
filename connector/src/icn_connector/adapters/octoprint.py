@@ -7,7 +7,17 @@ Precisa de uma API key (OctoPrint > Settings > Application Keys).
 import httpx
 
 from icn_connector.adapters.base import AdapterError, MachineAdapter
-from icn_connector.models import JobProgress, MachineKind, MachineState, MachineStatus, Temperature
+from icn_connector.models import (
+    JobProgress,
+    MachineInfo,
+    MachineKind,
+    MachineLimits,
+    MachineState,
+    MachineStatus,
+    Temperature,
+)
+
+GENERIC_MODELS = {"", "generic reprap printer"}  # valor de fábrica do perfil
 
 
 class OctoPrintAdapter(MachineAdapter):
@@ -46,6 +56,49 @@ class OctoPrintAdapter(MachineAdapter):
         return response
 
     # ---- leitura -----------------------------------------------------------
+
+    async def info(self) -> MachineInfo | None:
+        """Volume, formato da mesa, origem e bico do perfil de impressora ativo."""
+        try:
+            response = await self._request("GET", "/api/printerprofiles")
+            if response.status_code != 200:
+                return None
+            profiles = response.json().get("profiles", {})
+            version = await self._request("GET", "/api/version")
+        except (AdapterError, ValueError):
+            return None
+        profile = next((p for p in profiles.values() if p.get("current")), None)
+        if profile is None:
+            return None
+        volume = profile.get("volume") or {}
+        limits = None
+        try:
+            width, depth, height = (float(volume[k]) for k in ("width", "depth", "height"))
+        except (KeyError, TypeError, ValueError):
+            width = depth = height = 0.0
+        if width > 0 and depth > 0 and height > 0:
+            centered = volume.get("origin") == "center"
+            x0, y0 = (-width / 2, -depth / 2) if centered else (0.0, 0.0)
+            limits = MachineLimits(
+                kind="printable",
+                x_min=x0, x_max=x0 + width, y_min=y0, y_max=y0 + depth, z_max=height,
+                round_bed=volume.get("formFactor") == "circular",
+            )  # fmt: skip
+        model = str(profile.get("model") or "").strip()
+        nozzle = (profile.get("extruder") or {}).get("nozzleDiameter")
+        firmware = None
+        if version.status_code == 200:
+            try:
+                firmware = version.json().get("text")
+            except ValueError:
+                firmware = None
+        return MachineInfo(
+            model=model if model.lower() not in GENERIC_MODELS else None,
+            limits=limits,
+            nozzle_mm=float(nozzle) if isinstance(nozzle, int | float) and nozzle > 0 else None,
+            firmware=firmware,
+            source=f"octoprint: perfil {profile.get('name') or profile.get('id') or ''}".strip(),
+        )
 
     async def status(self) -> MachineStatus:
         try:

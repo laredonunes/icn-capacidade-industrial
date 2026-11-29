@@ -120,3 +120,46 @@ def test_job_command_conflict():
     fake.job_command_status = 409
     with pytest.raises(AdapterError, match="inválido"):
         asyncio.run(make(fake).cancel())
+
+
+def profiles(**volume):
+    base = {"width": 220, "depth": 220, "height": 250, "formFactor": "rectangular", "origin": "lowerleft"}
+    return {
+        "profiles": {
+            "outro": {"id": "outro", "current": False, "model": "Outro", "volume": base},
+            "_default": {
+                "id": "_default", "name": "Ender", "current": True, "model": "Creality Ender-3 V2",
+                "volume": {**base, **volume}, "extruder": {"nozzleDiameter": 0.4},
+            },
+        }
+    }  # fmt: skip
+
+
+class FakeOctoProfiles(FakeOctoPrint):
+    def __init__(self, body) -> None:
+        super().__init__()
+        self.body = body
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/printerprofiles":
+            return httpx.Response(200, json=self.body)
+        if request.url.path == "/api/version":
+            return httpx.Response(200, json={"server": "1.10.2", "text": "OctoPrint 1.10.2"})
+        return super().__call__(request)
+
+
+def test_info_reads_current_profile():
+    info = asyncio.run(make(FakeOctoProfiles(profiles())).info())
+    assert info.model == "Creality Ender-3 V2"
+    assert info.limits.kind == "printable"
+    assert (info.limits.x_min, info.limits.x_max, info.limits.z_max) == (0, 220, 250)
+    assert info.nozzle_mm == 0.4 and info.firmware == "OctoPrint 1.10.2"
+    assert info.source == "octoprint: perfil Ender"
+
+
+def test_info_centered_circular_bed_and_generic_model():
+    body = profiles(width=180, depth=180, formFactor="circular", origin="center")
+    body["profiles"]["_default"]["model"] = "Generic RepRap Printer"
+    info = asyncio.run(make(FakeOctoProfiles(body)).info())
+    assert info.model is None
+    assert (info.limits.x_min, info.limits.x_max) == (-90, 90) and info.limits.round_bed is True

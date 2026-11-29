@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,7 @@ import httpx
 from icn_connector import __version__
 from icn_connector.adapters.base import AdapterError
 from icn_connector.config import Credentials, PrinterConfig
-from icn_connector.models import MachineState, MachineStatus, utcnow
+from icn_connector.models import MachineInfo, MachineState, MachineStatus, utcnow
 from icn_connector.proof import Receipt, seal, sha256_hex
 from icn_connector.tracker import JobTracker
 
@@ -91,8 +92,17 @@ class CloudClient:
     async def me(self) -> dict:
         return (await self._request("GET", "/agent/me")).json()
 
-    async def upsert_printer(self, printer: PrinterConfig) -> dict:
-        body = {"local_id": printer.local_id, "name": printer.name, "kind": printer.kind.value, "adapter": printer.adapter}
+    async def upsert_printer(self, printer: PrinterConfig, info: MachineInfo | None = None) -> dict:
+        body: dict[str, Any] = {
+            "local_id": printer.local_id,
+            "name": printer.name,
+            "kind": printer.kind.value,
+            "adapter": printer.adapter,
+        }
+        if info is not None:
+            body["machine"] = info.model_dump(mode="json")
+            if info.model:
+                body["model"] = info.model
         return (await self._request("PUT", f"/agent/printers/{printer.local_id}", json=body)).json()
 
     async def delete_printer(self, local_id: str) -> None:
@@ -177,6 +187,12 @@ class CloudPrinter:
     config: PrinterConfig
     tracker: JobTracker
     printer_id: str | None = None  # id na plataforma, depois do registro
+    info: MachineInfo | None = None  # o que a máquina informou (limites, bico...)
+    info_tried_at: float | None = None  # time.monotonic() da última tentativa
+
+
+INFO_TIMEOUT_S = 5.0
+INFO_RETRY_S = 300.0  # máquina desligada no registro: tenta ler de novo a cada 5 min
 
 
 class CloudSync:
@@ -229,7 +245,8 @@ class CloudSync:
     async def register(self) -> None:
         me = await self.client.me()
         for printer in self.printers.values():
-            info = await self.client.upsert_printer(printer.config)
+            await self._read_info(printer)
+            info = await self.client.upsert_printer(printer.config, printer.info)
             printer.printer_id = info["printer_id"]
             printer.tracker.adapter.machine_id = info["printer_id"]  # recibos usam o id da plataforma
         for remote in me.get("printers", []):
@@ -241,9 +258,31 @@ class CloudSync:
                     log.warning("não removi '%s' da plataforma: %s", remote["local_id"], exc)
         self.registered = True
 
+    async def _read_info(self, printer: CloudPrinter) -> None:
+        printer.info_tried_at = time.monotonic()
+        try:
+            async with asyncio.timeout(INFO_TIMEOUT_S):
+                printer.info = await printer.tracker.adapter.info()
+        except Exception as exc:  # o adapter não deveria lançar, mas não pode travar o registro
+            log.warning("não li os dados da máquina '%s': %s", printer.config.local_id, exc)
+
+    async def refresh_info(self) -> None:
+        """Quem não informou os dados no registro (estava desligada) tenta de novo."""
+        now = time.monotonic()
+        for printer in self.printers.values():
+            status = printer.tracker.last_status
+            due = printer.info_tried_at is None or now - printer.info_tried_at >= INFO_RETRY_S
+            if printer.info is not None or not due or status is None or status.state is MachineState.OFFLINE:
+                continue
+            await self._read_info(printer)
+            if printer.info is not None:
+                await self.client.upsert_printer(printer.config, printer.info)
+                log.info("dados da máquina '%s' enviados à plataforma", printer.config.local_id)
+
     async def step(self) -> None:
         if not self.registered:
             await self.register()
+        await self.refresh_info()
         statuses = [(lid, p.tracker.last_status) for lid, p in self.printers.items() if p.tracker.last_status]
         for reservation_id in await self.client.heartbeat(statuses):
             await self._cancel(reservation_id)

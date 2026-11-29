@@ -8,7 +8,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from icn_connector.models import MachineKind, MachineStatus
+from icn_connector.models import MachineInfo, MachineKind, MachineLimits, MachineStatus
 from icn_connector.proof import Receipt
 from pydantic import BaseModel, Field, field_validator
 
@@ -28,6 +28,17 @@ class BuildVolume(BaseModel):
     x_mm: int = Field(gt=0, le=5000)
     y_mm: int = Field(gt=0, le=5000)
     z_mm: int = Field(gt=0, le=5000)
+
+    @classmethod
+    def from_limits(cls, limits: MachineLimits) -> "BuildVolume | None":
+        """Volume a partir do que a máquina informou como área imprimível."""
+        if limits.kind != "printable":
+            return None  # limite de movimento passa da mesa: não serve de volume
+        size = (limits.x_max - limits.x_min, limits.y_max - limits.y_min, limits.z_max - limits.z_min)
+        if not all(0 < v <= 5000 for v in size):
+            return None
+        x, y, z = (round(v) for v in size)
+        return cls(x_mm=x, y_mm=y, z_mm=z)
 
 
 class Region(BaseModel):
@@ -70,6 +81,7 @@ class Printer(BaseModel):
     build_volume: BuildVolume | None = None
     materials: list[str] = Field(default_factory=list)
     nozzle_mm: float | None = None
+    machine: MachineInfo | None = Field(None, description="lido da máquina pelo conector; atualizado a cada registro")
     description: str = ""
     price_per_hour: int | None = Field(None, description="créditos por hora")
     region: Region | None = None
@@ -254,6 +266,7 @@ class AgentPrinter(BaseModel):
     model: str = ""
     build_volume: BuildVolume | None = None
     nozzle_mm: float | None = None
+    machine: MachineInfo | None = Field(None, description="o que a máquina informou (adapter.info())")
 
 
 class AgentPrinterStatus(BaseModel):

@@ -16,7 +16,8 @@ import math
 import re
 from datetime import datetime
 
-from icn_backend.catalog import Bed
+from icn_connector.models import MachineLimits
+
 from icn_backend.models import BuildVolume, GcodeAnalysis, GcodeBounds
 
 BINARY_MAGIC = b"GCDE"  # .bgcode da Prusa
@@ -282,6 +283,19 @@ def fmt_duration(seconds: int) -> str:
     return f"{hours}h" if hours else f"{max(minutes, 1)} min"
 
 
+def _beyond_limits(b: GcodeBounds, limits: MachineLimits) -> list[str]:
+    tol = FIT_TOLERANCE_MM if limits.kind == "printable" else 1.0  # movimento: limite físico
+    out = []
+    for axis, lo, hi, lim_lo, lim_hi in (
+        ("X", b.x_min, b.x_max, limits.x_min, limits.x_max),
+        ("Y", b.y_min, b.y_max, limits.y_min, limits.y_max),
+        ("Z", b.z_min, b.z_max, limits.z_min, limits.z_max),
+    ):
+        if lo < lim_lo - tol or hi > lim_hi + tol:
+            out.append(f"{axis} de {lo:.0f} a {hi:.0f} mm (máquina: {lim_lo:.0f} a {lim_hi:.0f})")
+    return out
+
+
 def slicer_name(slicer: str) -> str:
     """'PrusaSlicer 2.7.1 on 2024-...' -> 'PrusaSlicer'; 'Cura_SteamEngine 5.6' -> 'Cura'."""
     name = slicer.split()[0]
@@ -293,12 +307,15 @@ def check(
     volume: BuildVolume | None,
     start: datetime,
     end: datetime,
-    bed: Bed | None = None,
+    origin: tuple[float, float] | None = None,
+    limits: MachineLimits | None = None,
 ) -> tuple[list[str], list[str]]:
     """Devolve (problemas, avisos). Problemas impedem a reserva de seguir.
 
-    `bed` (do catálogo) diz onde fica a área nas coordenadas da máquina; sem ele,
-    a área vai de 0 ao volume (o comum, exceto deltas, com origem no centro)."""
+    - `origin`: canto da área nas coordenadas da máquina (deltas: origem no
+      centro); sem ele, a área começa em 0,0.
+    - `limits`: o que a própria máquina informou. Passar desses limites é
+      recusa, mesmo sem volume cadastrado: a máquina não alcança."""
     problems: list[str] = []
     warnings: list[str] = []
 
@@ -308,11 +325,15 @@ def check(
         return ["o arquivo não tem movimentos de G-code: confira se enviou o arquivo fatiado"], []
 
     b = analysis.bounds
+    beyond = _beyond_limits(b, limits) if b is not None and limits is not None else []
+    if beyond:
+        kind = "os limites de movimento" if limits.kind == "travel" else "a área de impressão"
+        problems.append(f"a peça passa {kind} informados pela máquina: " + ", ".join(beyond))
     if b is None:
         warnings.append("o arquivo não extruda material: confira se é o G-code da peça")
-    elif volume is None:
+    elif volume is None and limits is None:
         warnings.append("a impressora não informou o volume de impressão: não deu para conferir se a peça cabe")
-    else:
+    elif volume is not None:
         size = (b.x_max - b.x_min, b.y_max - b.y_min, b.z_max)
         limits = (volume.x_mm, volume.y_mm, volume.z_mm)
         too_big = [
@@ -325,7 +346,7 @@ def check(
                 f"a peça não cabe na mesa ({volume.x_mm}×{volume.y_mm}×{volume.z_mm} mm): " + ", ".join(too_big)
             )
         else:
-            x0, y0 = (bed.x_min, bed.y_min) if bed else (0.0, 0.0)
+            x0, y0 = origin or (0.0, 0.0)
             outside = (
                 b.x_min < x0 - FIT_TOLERANCE_MM
                 or b.y_min < y0 - FIT_TOLERANCE_MM

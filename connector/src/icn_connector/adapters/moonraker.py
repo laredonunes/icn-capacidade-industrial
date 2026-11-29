@@ -6,13 +6,32 @@ com root habilitado e Moonraker instalado (porta padrão 7125).
 Referência: https://moonraker.readthedocs.io/en/latest/web_api/
 """
 
+import contextlib
+
 import httpx
 
 from icn_connector.adapters.base import AdapterError, MachineAdapter
-from icn_connector.models import JobProgress, MachineKind, MachineState, MachineStatus, Temperature
+from icn_connector.models import (
+    JobProgress,
+    MachineInfo,
+    MachineKind,
+    MachineLimits,
+    MachineState,
+    MachineStatus,
+    Temperature,
+)
 
 DEFAULT_PORT = 7125
 QUERY = "/printer/objects/query?webhooks&print_stats&virtual_sdcard&extruder&heater_bed"
+INFO_QUERY = "/printer/objects/query?toolhead&configfile=settings"
+ROUND_KINEMATICS = {"delta", "rotary_delta", "polar"}
+
+
+def _float(value) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 _PRINT_STATE = {
     "printing": MachineState.WORKING,
@@ -54,6 +73,41 @@ class MoonrakerAdapter(MachineAdapter):
         if response.status_code in (401, 403):
             raise AdapterError("Moonraker recusou o acesso (API key?)")
         return response
+
+    async def info(self) -> MachineInfo | None:
+        """Limites dos eixos, velocidade e aceleração (toolhead), cinemática e bico
+        (printer.cfg). O Klipper não sabe o nome do modelo."""
+        try:
+            response = await self._request("GET", INFO_QUERY)
+            if response.status_code != 200:
+                return None
+            status = response.json().get("result", {}).get("status", {})
+            version = await self._request("GET", "/printer/info")
+        except (AdapterError, ValueError):
+            return None
+        toolhead = status.get("toolhead", {})
+        settings = status.get("configfile", {}).get("settings", {})
+        lo, hi = toolhead.get("axis_minimum") or [], toolhead.get("axis_maximum") or []
+        limits = None
+        if len(lo) >= 3 and len(hi) >= 3:
+            limits = MachineLimits(
+                kind="travel",
+                x_min=lo[0], x_max=hi[0], y_min=lo[1], y_max=hi[1], z_min=lo[2], z_max=hi[2],
+                round_bed=settings.get("printer", {}).get("kinematics", "") in ROUND_KINEMATICS,
+                max_velocity_mm_s=_float(toolhead.get("max_velocity")),
+                max_accel_mm_s2=_float(toolhead.get("max_accel")),
+            )  # fmt: skip
+        firmware = None
+        if version.status_code == 200:
+            with contextlib.suppress(ValueError):
+                software = version.json().get("result", {}).get("software_version")
+                firmware = f"Klipper {software}" if software else None
+        return MachineInfo(
+            limits=limits,
+            nozzle_mm=_float(settings.get("extruder", {}).get("nozzle_diameter")),
+            firmware=firmware,
+            source="moonraker",
+        )
 
     async def status(self) -> MachineStatus:
         try:

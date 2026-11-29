@@ -22,7 +22,7 @@ from typing import Any
 import websockets
 
 from icn_connector.adapters.base import AdapterError, MachineAdapter
-from icn_connector.models import JobProgress, MachineKind, MachineState, MachineStatus, Temperature
+from icn_connector.models import JobProgress, MachineInfo, MachineKind, MachineState, MachineStatus, Temperature
 
 log = logging.getLogger(__name__)
 
@@ -144,6 +144,15 @@ class CrealityAdapter(MachineAdapter):
                 await self._task
 
     # ---- leitura -----------------------------------------------------------
+
+    async def info(self) -> MachineInfo | None:
+        """Só o nome do modelo (campo "model", a confirmar com `probe`). O volume
+        vem do catálogo da plataforma, que reconhece "K1", "K1 Max" etc."""
+        self._ensure_listener()
+        model = str(self.data.get("model") or "").strip()
+        if not model:
+            return None
+        return MachineInfo(model=model, source="creality: websocket")
 
     async def status(self) -> MachineStatus:
         self._ensure_listener()

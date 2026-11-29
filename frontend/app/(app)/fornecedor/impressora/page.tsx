@@ -244,9 +244,36 @@ function LiveStatus({ printer }: { printer: Printer }) {
             <div className="text-slate-400">nenhum</div>
           )}
         </div>
+        {printer.machine && <FromMachine m={printer.machine} />}
         <div className="col-span-2 font-mono text-xs text-slate-400">{printer.adapter} · {printer.local_id}</div>
       </div>
     </Card>
+  );
+}
+
+/** Dados lidos da máquina pelo conector: ajudam o dono a conferir o cadastro. */
+function FromMachine({ m }: { m: NonNullable<Printer["machine"]> }) {
+  const n = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const l = m.limits;
+  return (
+    <div className="col-span-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+      <div className="mb-1 font-semibold text-slate-700">Lido da máquina</div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+        {m.model && <><dt className="text-slate-500">Modelo</dt><dd>{m.model}</dd></>}
+        {l && (
+          <>
+            <dt className="text-slate-500">{l.kind === "travel" ? "Eixos" : "Área"}</dt>
+            <dd className="font-mono">
+              X {n(l.x_min)}–{n(l.x_max)} · Y {n(l.y_min)}–{n(l.y_max)} · Z até {n(l.z_max)} mm{l.round_bed ? " · mesa redonda" : ""}
+            </dd>
+          </>
+        )}
+        {l?.max_velocity_mm_s && <><dt className="text-slate-500">Limites</dt><dd className="font-mono">{n(l.max_velocity_mm_s)} mm/s{l.max_accel_mm_s2 ? ` · ${n(l.max_accel_mm_s2)} mm/s²` : ""}</dd></>}
+        {m.nozzle_mm && <><dt className="text-slate-500">Bico</dt><dd className="font-mono">{n(m.nozzle_mm)} mm</dd></>}
+        {m.firmware && <><dt className="text-slate-500">Firmware</dt><dd>{m.firmware}</dd></>}
+      </dl>
+      {l?.kind === "travel" && <div className="mt-1 text-slate-500">Os eixos costumam passar um pouco da mesa: o G-code que sair desses limites é recusado.</div>}
+    </div>
   );
 }
 

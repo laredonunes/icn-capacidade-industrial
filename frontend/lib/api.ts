@@ -52,6 +52,22 @@ export interface PublicPrinter {
   state: MachineState | null;
 }
 
+/** O que a própria máquina informou ao conector (Klipper, OctoPrint…). */
+export interface MachineInfo {
+  model: string | null;
+  limits: {
+    kind: "travel" | "printable";
+    x_min: number; x_max: number; y_min: number; y_max: number; z_min: number; z_max: number;
+    round_bed: boolean;
+    max_velocity_mm_s: number | null;
+    max_accel_mm_s2: number | null;
+  } | null;
+  nozzle_mm: number | null;
+  firmware: string | null;
+  source: string;
+  read_at: string;
+}
+
 export interface Printer {
   printer_id: string;
   connector_id: string;
@@ -64,6 +80,7 @@ export interface Printer {
   build_volume: BuildVolume | null;
   materials: string[];
   nozzle_mm: number | null;
+  machine: MachineInfo | null;
   description: string;
   price_per_hour: number | null;
   region: Region | null;

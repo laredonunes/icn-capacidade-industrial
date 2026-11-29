@@ -110,3 +110,47 @@ def test_rejected_command():
     adapter = MoonrakerAdapter("k1", "http://x:7125", transport=httpx.MockTransport(refuse))
     with pytest.raises(AdapterError, match="not paused"):
         asyncio.run(adapter.resume())
+
+
+class FakeKlipperInfo(FakeMoonraker):
+    def __init__(self, kinematics="corexy", lo=(0.0, 0.0, -2.0, 0.0), hi=(235.0, 235.0, 250.0, 0.0)):
+        super().__init__()
+        self.info_body = {
+            "result": {
+                "status": {
+                    "toolhead": {"axis_minimum": list(lo), "axis_maximum": list(hi), "max_velocity": 500.0, "max_accel": 12000.0},
+                    "configfile": {"settings": {"printer": {"kinematics": kinematics}, "extruder": {"nozzle_diameter": 0.4}}},
+                }
+            }
+        }
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/printer/objects/query" and "toolhead" in str(request.url):
+            self.requests.append(request)
+            return httpx.Response(200, json=self.info_body)
+        if request.url.path == "/printer/info":
+            return httpx.Response(200, json={"result": {"software_version": "v0.12.0-123"}})
+        return super().__call__(request)
+
+
+def test_info_reads_axis_limits():
+    info = asyncio.run(make(FakeKlipperInfo()).info())
+    assert info.limits.kind == "travel"
+    assert (info.limits.x_max, info.limits.y_max, info.limits.z_min, info.limits.z_max) == (235, 235, -2, 250)
+    assert info.limits.max_velocity_mm_s == 500 and info.limits.max_accel_mm_s2 == 12000
+    assert info.limits.round_bed is False
+    assert info.nozzle_mm == 0.4 and info.firmware == "Klipper v0.12.0-123"
+    assert info.model is None  # o Klipper não sabe o modelo
+
+
+def test_info_delta_is_round():
+    fake = FakeKlipperInfo(kinematics="delta", lo=(-150, -150, 0, 0), hi=(150, 150, 410, 0))
+    info = asyncio.run(make(fake).info())
+    assert info.limits.round_bed is True and info.limits.x_min == -150
+
+
+def test_info_offline_returns_none():
+    def down(request):
+        raise httpx.ConnectError("recusado")
+
+    assert asyncio.run(make(down).info()) is None

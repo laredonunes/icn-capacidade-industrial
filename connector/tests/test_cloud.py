@@ -142,6 +142,30 @@ async def test_register_upserts_printers_and_removes_stale(tmp_path, platform):
     assert set(platform.printers) == {"k1", "k2"}
     assert platform.deleted == ["antiga"]
     assert sync.printers["k1"].tracker.adapter.machine_id == "p-k1"
+    # o simulador informa modelo, volume e bico
+    assert platform.printers["k1"]["model"] == "Simulador"
+    assert platform.printers["k1"]["machine"]["limits"]["x_max"] == 220
+    assert platform.printers["k1"]["machine"]["nozzle_mm"] == 0.4
+
+
+async def test_machine_info_retried_when_printer_was_off(tmp_path, platform, monkeypatch):
+    import icn_connector.cloud as cloud
+
+    sync = make_sync(tmp_path, platform)
+    adapter = sync.printers["k1"].tracker.adapter
+    real_info = adapter.info
+    adapter.info = lambda: asyncio.sleep(0, None)  # desligada: não informa nada
+    await sync.register()
+    assert "machine" not in platform.printers["k1"]
+
+    adapter.info = real_info
+    await sync.printers["k1"].tracker.poll_once()
+    await sync.refresh_info()
+    assert "machine" not in platform.printers["k1"]  # ainda dentro do intervalo de nova tentativa
+
+    monkeypatch.setattr(cloud, "INFO_RETRY_S", 0.0)
+    await sync.refresh_info()
+    assert platform.printers["k1"]["machine"]["model"] == "Simulador"
 
 
 async def test_full_job_cycle(tmp_path, platform):
