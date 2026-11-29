@@ -56,7 +56,8 @@ Empresas e ERP:
 - A plataforma NÃO emite nota fiscal: quem emite a NFS-e é o fornecedor, no sistema da prefeitura ou
   no ERP dele; a plataforma só pede os dados certos e confere a nota recebida.
 - Em "Empresa e ERP" a conta informa CNPJ. Clientes que exigem nota fiscal só liberam o pagamento ao
-  fornecedor quando ele envia o XML da NFS-e (pelo site ou pela API do ERP); a plataforma confere CNPJs,
+  fornecedor quando o FORNECEDOR (nunca o cliente) envia o XML da NFS-e (pelo site ou pela API do ERP
+  dele); o cliente não precisa fazer nada além de esperar; a plataforma confere CNPJs,
   valor (1 crédito = R$ 1,00 na demonstração) e o código da reserva. O marketplace marca "Emite NFS-e"
   nas máquinas de fornecedores com CNPJ. Há API com chave própria e webhooks assinados (HMAC-SHA256);
   documentação em /integracao-erp. Na demonstração a assinatura digital do XML não é conferida.
