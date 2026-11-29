@@ -389,7 +389,13 @@ class Store:
     def settle(self, r: Reservation, expected: Iterable[ReservationState], pay_provider: bool) -> None:
         """Fecha a reserva: paga o fornecedor ou devolve ao consumidor."""
         items = [self._reservation_put(r, expected)]
-        if pay_provider:
+        if pay_provider and r.consumer_id == r.provider_id:
+            # reservou a própria máquina: uma transação não pode mexer duas vezes na mesma carteira
+            items += [
+                self._wallet_update(r.provider_id, balance=+r.cost, held=-r.cost),
+                self._ledger_put(r.provider_id, r.cost, "earn", r.reservation_id),
+            ]
+        elif pay_provider:
             items += [
                 self._wallet_update(r.consumer_id, balance=0, held=-r.cost),
                 self._wallet_update(r.provider_id, balance=+r.cost, held=0),

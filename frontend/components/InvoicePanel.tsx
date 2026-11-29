@@ -40,7 +40,7 @@ export function InvoicePanel({ r, role, onChange }: { r: Reservation; role: "pro
                 ? "A impressão terminou com recibo válido. O cliente usa ERP: o pagamento sai quando você enviar a NFS-e com estes dados."
                 : "A impressão terminou com recibo válido. Seus créditos continuam bloqueados até o fornecedor enviar a NFS-e e ela ser conferida."}
             </p>
-            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            <dl className="grid gap-y-1">
               <Item k="Prestador (CNPJ)" v={fmtCnpj(req.provider_cnpj)} />
               <Item k="Tomador (CNPJ)" v={`${fmtCnpj(req.taker_cnpj)}${req.taker_name ? ` · ${req.taker_name}` : ""}`} />
               <Item k="Valor do serviço" v={fmtBrl(req.amount_brl)} />
@@ -63,9 +63,9 @@ export function InvoicePanel({ r, role, onChange }: { r: Reservation; role: "pro
 
 function Item({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-x-2">
       <dt className="text-slate-500">{k}</dt>
-      <dd className="font-mono text-slate-900">{v}</dd>
+      <dd className="whitespace-nowrap font-mono text-slate-900">{v}</dd>
     </div>
   );
 }
@@ -80,8 +80,8 @@ function SendInvoice({ r, onChange }: { r: Reservation; onChange: () => void }) 
     setBusy(true);
     setError(null);
     try {
-      const check = await api<InvoiceCheck>(`/reservations/${r.reservation_id}/invoice`, { method: "POST", body: JSON.stringify({ xml }) });
-      if (!check.accepted) setError(`Nota recusada: ${check.problems.join("; ")}`);
+      // recusada: os motivos aparecem no quadro "Última nota enviada foi recusada"
+      await api<InvoiceCheck>(`/reservations/${r.reservation_id}/invoice`, { method: "POST", body: JSON.stringify({ xml }) });
       onChange();
     } catch (err) {
       setError((err as Error).message);

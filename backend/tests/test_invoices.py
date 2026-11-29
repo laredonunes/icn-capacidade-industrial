@@ -162,7 +162,7 @@ def test_invoice_flow_holds_credits_until_valid_nfse(client, aws, clock, hooks):
     # nota com valor errado: recusada, créditos continuam bloqueados
     wrong = sample.text.replace("<vServ>20.00</vServ>", "<vServ>25.00</vServ>")
     check = client.post(f"/reservations/{rid}/invoice", json={"xml": wrong}, headers=user(PROVIDER)).json()
-    assert check["accepted"] is False and any("valor" in p for p in check["problems"])
+    assert check["accepted"] is False and "valor da nota (R$ 25,00) diferente do valor da reserva (R$ 20,00)" in check["problems"]
     assert check["reservation"]["state"] == "awaiting_invoice"
     assert wallet(client, PROVIDER)["balance"] == 0
 
@@ -264,3 +264,21 @@ def test_parse_reads_national_layout():
     assert inv.provider_cnpj == PROVIDER_CNPJ and inv.taker_cnpj == CONSUMER_CNPJ
     assert inv.amount_brl == "12.50" and "a&b.gcode" in (inv.description or "")
     assert invoices.check(inv, req) == []
+
+
+def test_provider_booking_own_machine_gets_paid(client, aws, clock):
+    """Mesma conta como fornecedora e cliente: pagar não pode mexer duas vezes na mesma carteira."""
+    key, printer = provider_with_printer(client)
+    buy(client, 100, who=PROVIDER)
+    rid = book(client, printer["printer_id"], START, END, who=PROVIDER).json()["reservation"]["reservation_id"]
+    key_s3 = f"reservations/{rid}/peca.gcode"
+    aws.client("s3").put_object(Bucket=SETTINGS.gcode_bucket, Key=key_s3, Body=b"G28\nG1 X10 Y10\nG1 X20 Y20\n")
+    assert client.post(f"/reservations/{rid}/submit", headers=user(PROVIDER)).status_code == 200
+    clock.advance(hours=4)
+    job = client.get("/agent/jobs/next", headers=agent(key)).json()
+    client.post(f"/agent/jobs/{rid}/started", headers=agent(key))
+    check = client.post(
+        f"/agent/jobs/{rid}/receipt", json=receipt_for(rid, printer["printer_id"], job["file_sha256"]), headers=agent(key)
+    )
+    assert check.status_code == 200, check.text
+    assert wallet(client, PROVIDER) == {"user_id": PROVIDER, "balance": 100, "held": 0}

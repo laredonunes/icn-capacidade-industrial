@@ -160,6 +160,11 @@ def parse(xml: str, received_at: datetime, source: str) -> Invoice:
     )
 
 
+def brl(value: Decimal) -> str:
+    """Decimal('1234.5') → 'R$ 1.234,50'"""
+    return "R$ " + f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
 def _money(value: str | None) -> Decimal | None:
     try:
         return Decimal(value.replace(",", ".")) if value else None
@@ -188,7 +193,7 @@ def check(invoice: Invoice, request: InvoiceRequest) -> list[str]:
     if amount is None:
         problems.append("valor do serviço (vServ) ausente")
     elif amount != Decimal(request.amount_brl):
-        problems.append(f"valor da nota (R$ {amount:.2f}) diferente do valor da reserva (R$ {request.amount_brl})")
+        problems.append(f"valor da nota ({brl(amount)}) diferente do valor da reserva ({brl(Decimal(request.amount_brl))})")
     if request.reference not in (invoice.description or ""):
         problems.append(f"a descrição do serviço não cita a reserva {request.reference}")
     return problems
