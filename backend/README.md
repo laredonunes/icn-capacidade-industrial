@@ -59,6 +59,7 @@ ele que chama a nuvem; o backend nunca chama o conector.
 | pessoa | `GET` · `PUT /company` | CNPJ, razão social, "pagar só com NFS-e", URL do webhook |
 | pessoa | `POST /company/erp-key` · `/webhook-secret` · `/webhook-test` | chave de API do ERP (mostrada uma vez) · troca o segredo · envia um `ping` |
 | fornecedor | `POST /reservations/{id}/invoice` · `GET .../invoice-sample` | envia o XML da NFS-e · NFS-e de exemplo preenchida (só na demonstração) |
+| público | `POST /faq` | chat de dúvidas da página inicial (Groq, só com a ficha da plataforma; 15 por IP por hora) |
 | pessoa | `POST /copilot` | copiloto: pedido em texto → máquinas que servem (Groq só interpreta; 20 por hora) |
 | ERP | `GET /erp/reservations` · `GET /erp/reservations/{id}` · `POST .../invoice` | chave `icn_ek_`: reservas da conta e envio da NFS-e pelo ERP |
 

@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Bot, Send } from "lucide-react";
 import { useState } from "react";
+import { API_URL } from "@/lib/api";
 
 const FAQS = [
   {
@@ -38,6 +39,33 @@ const WELCOME_MESSAGE: ChatMessage = {
   text: "Olá! Posso ajudar com dúvidas sobre reservas, pagamentos, arquivos e horários.",
 };
 
+const FALLBACK = "Ainda não encontrei uma resposta para essa dúvida. Posso ajudar com reservas, preços, arquivos aceitos, horários ou informações das máquinas.";
+
+/** Resposta pronta por palavra-chave: usada quando o assistente (Groq) não responde. */
+function localAnswer(text: string) {
+  const normalized = normalize(text);
+  const faq = FAQS.find(({ question: title, keywords }) =>
+    [title, ...keywords].some((term) => normalized.includes(normalize(term))),
+  );
+  return faq?.answer ?? FALLBACK;
+}
+
+/** Pergunta ao assistente da plataforma; null se ele estiver fora do ar ou no limite. */
+async function remoteAnswer(question: string, history: ChatMessage[]): Promise<string | null> {
+  try {
+    const response = await fetch(`${API_URL}/faq`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history: history.slice(1).slice(-6).map((m) => ({ author: m.author, text: m.text.slice(0, 600) })) }),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) return null;
+    return ((await response.json()) as { answer: string }).answer;
+  } catch {
+    return null;
+  }
+}
+
 function normalize(text: string) {
   return text.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
@@ -45,22 +73,23 @@ function normalize(text: string) {
 export function FaqChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [question, setQuestion] = useState("");
+  const [thinking, setThinking] = useState(false);
 
   function backToOptions() {
     setMessages([WELCOME_MESSAGE]);
     setQuestion("");
   }
 
-  function ask(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const normalized = normalize(trimmed);
-    const faq = FAQS.find(({ question: title, keywords }) =>
-      [title, ...keywords].some((term) => normalized.includes(normalize(term))),
-    );
-    const answer = faq?.answer ?? "Ainda não encontrei uma resposta para essa dúvida. Posso ajudar com reservas, preços, arquivos aceitos, horários ou informações das máquinas.";
-    setMessages((current) => [...current, { author: "user", text: trimmed }, { author: "bot", text: answer }]);
+  async function ask(text: string) {
+    const trimmed = text.trim().slice(0, 300);
+    if (!trimmed || thinking) return;
+    const history = messages;
+    setMessages((current) => [...current, { author: "user", text: trimmed }]);
     setQuestion("");
+    setThinking(true);
+    const answer = (await remoteAnswer(trimmed, history)) ?? localAnswer(trimmed);
+    setMessages((current) => [...current, { author: "bot", text: answer }]);
+    setThinking(false);
   }
 
   return (
@@ -81,7 +110,10 @@ export function FaqChat() {
             {message.text}
           </div>
         ))}
-        {messages.length > 1 && (
+        {thinking && (
+          <div className="self-start rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-sm text-slate-400">Pensando…</div>
+        )}
+        {messages.length > 1 && !thinking && (
           <button
             type="button"
             onClick={backToOptions}
@@ -96,7 +128,7 @@ export function FaqChat() {
               <button
                 key={prompt}
                 type="button"
-                onClick={() => ask(prompt)}
+                onClick={() => void ask(prompt)}
                 className="rounded-full border border-blue-700/60 bg-slate-900 px-3 py-1.5 text-left text-xs text-blue-200 hover:border-blue-500 hover:bg-blue-950"
               >
                 {prompt}
@@ -109,25 +141,29 @@ export function FaqChat() {
         className="flex gap-2 border-t border-slate-800 bg-slate-900/60 p-3"
         onSubmit={(event) => {
           event.preventDefault();
-          ask(question);
+          void ask(question);
         }}
       >
         <input
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="Digite sua dúvida…"
+          maxLength={300}
           aria-label="Digite sua dúvida"
           className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
         />
         <button
           type="submit"
-          disabled={!question.trim()}
+          disabled={!question.trim() || thinking}
           aria-label="Enviar dúvida"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
         >
           <Send className="h-4 w-4" />
         </button>
       </form>
+      <p className="bg-slate-900/60 px-3 pb-2.5 text-[11px] leading-snug text-slate-500">
+        Respostas geradas por IA (Groq) a partir das regras da plataforma. Não escreva dados pessoais.
+      </p>
     </div>
   );
 }

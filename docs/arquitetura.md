@@ -164,6 +164,15 @@ Sem chave, com erro ou com demora acima de 8 s, o copiloto continua funcionando
 só com as regras e diz isso na tela. A rota exige login e tem limite de 20
 pedidos por pessoa por hora.
 
+### Chat de dúvidas da página inicial
+
+`POST /faq` é público, porque a página inicial não pede login. O modelo da Groq
+responde só a partir de uma ficha de fatos da plataforma (`backend/src/icn_backend/faq.py`),
+sem ferramentas e sem dados de conta, em até 3 frases. A pergunta tem até 300
+caracteres e o histórico até 6 mensagens. O limite é de 15 perguntas por IP por
+hora e 300 por hora por instância. Sem chave, com erro ou no limite, o site usa as
+respostas prontas por palavra-chave.
+
 ## Dados
 
 DynamoDB, sob demanda, uma tabela por entidade:

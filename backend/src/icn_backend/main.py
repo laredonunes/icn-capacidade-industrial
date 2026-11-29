@@ -7,6 +7,7 @@
 - /company ............... empresa e integração com ERP (login Clerk)
 - /erp/* ................. ERP do cliente ou do fornecedor (chave icn_ek_)
 - /copilot ............... copiloto de engenharia: pedido em texto → máquinas (login Clerk)
+- /faq ................... chat de dúvidas da página inicial (público, limite por IP)
 - /agent/* ............... conectores (chave icn_ck_)
 - /public/*, /health ..... sem login
 """
@@ -24,6 +25,8 @@ from icn_backend.auth import AuthError, ClerkVerifier
 from icn_backend.copilot import RateLimiter
 from icn_backend.deps import Forbidden, utcnow
 from icn_backend.erp import HttpNotifier, Notifier, Webhooks
+from icn_backend.faq import PER_IP_PER_HOUR as FAQ_PER_IP
+from icn_backend.faq import TOTAL_PER_HOUR as FAQ_TOTAL
 from icn_backend.gcode import GcodeRejected
 from icn_backend.invoices import InvoiceXmlError
 from icn_backend.routes import (
@@ -31,6 +34,7 @@ from icn_backend.routes import (
     company,
     copilot,
     erp,
+    faq,
     marketplace,
     pairing,
     printer_models,
@@ -78,6 +82,8 @@ def create_app(
     app.state.webhooks = Webhooks(notifier or HttpNotifier(), settings.frontend_url)
     app.state.groq_client = groq_client  # None: o copiloto cria o cliente HTTP na hora
     app.state.copilot_limiter = RateLimiter()
+    app.state.faq_limiter = RateLimiter(limit=FAQ_PER_IP)
+    app.state.faq_total = RateLimiter(limit=FAQ_TOTAL)
 
     for exc_type, status in ERRORS.items():
 
@@ -87,7 +93,7 @@ def create_app(
 
         app.add_exception_handler(exc_type, handler)
 
-    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent, company, erp, copilot):
+    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent, company, erp, copilot, faq):
         app.include_router(module.router)
     return app
 
