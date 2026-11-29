@@ -30,6 +30,16 @@ const FAQS = [
     keywords: ["material", "materiais", "dimensao", "dimensoes", "volume", "bico"],
     answer: "Os materiais, o volume útil e as demais especificações estão na ficha de cada máquina no marketplace.",
   },
+  {
+    question: "Como funciona a nota fiscal (NFS-e)?",
+    keywords: ["nfs-e", "nfse", "nota fiscal", "nota", "fiscal", "cnpj", "erp", "empresa"],
+    answer: "Empresas informam o CNPJ em Empresa e ERP e podem exigir a NFS-e. Nesse caso, depois da impressão o fornecedor envia o XML da nota e a plataforma confere CNPJs, valor e código da reserva antes de liberar o pagamento. No marketplace, as máquinas que emitem nota têm a marca \"Emite NFS-e\".",
+  },
+  {
+    question: "O que é o copiloto de engenharia?",
+    keywords: ["copiloto", "inteligencia artificial", "assistente", "qual maquina", "qual impressora", "recomenda"],
+    answer: "Depois de entrar, descreva a peça em texto, como \"peça de 15 x 8 x 4 cm em PETG em Campinas até sexta\". O copiloto mostra as máquinas publicadas que servem, com o motivo, o primeiro horário livre e o link para reservar.",
+  },
 ];
 
 type ChatMessage = { author: "user" | "bot"; text: string };

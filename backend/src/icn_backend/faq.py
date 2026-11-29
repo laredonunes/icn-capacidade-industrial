@@ -53,6 +53,8 @@ Como funciona para quem tem a máquina (fornecedor):
   Depois de 3 impressões, as estimativas de tempo da máquina passam a ser corrigidas pelo histórico dela.
 
 Empresas e ERP:
+- A plataforma NÃO emite nota fiscal: quem emite a NFS-e é o fornecedor, no sistema da prefeitura ou
+  no ERP dele; a plataforma só pede os dados certos e confere a nota recebida.
 - Em "Empresa e ERP" a conta informa CNPJ. Clientes que exigem nota fiscal só liberam o pagamento ao
   fornecedor quando ele envia o XML da NFS-e (pelo site ou pela API do ERP); a plataforma confere CNPJs,
   valor (1 crédito = R$ 1,00 na demonstração) e o código da reserva. O marketplace marca "Emite NFS-e"
