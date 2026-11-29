@@ -29,6 +29,8 @@ class Settings:
     online_after_s: int = 90  # impressora "online" se mandou heartbeat há menos que isso
     dispatch_early_s: int = 120  # conector pode baixar o job até 2 min antes do início
     aws_endpoint_url: str = ""  # só no desenvolvimento local (moto); vazio = AWS de verdade
+    groq_api_key: str = ""  # copiloto: sem chave, entende o pedido só pelas regras
+    groq_model: str = "openai/gpt-oss-120b"
 
     def table(self, name: str) -> str:
         return f"{self.table_prefix}-{name}"
@@ -53,4 +55,6 @@ class Settings:
             frontend_url=env("FRONTEND_URL", origins[0] if origins else cls.frontend_url).rstrip("/"),
             payments_mode=env("PAYMENTS_MODE", cls.payments_mode),
             aws_endpoint_url=env("ICN_AWS_ENDPOINT_URL", ""),
+            groq_api_key=env("GROQ_API_KEY", ""),
+            groq_model=env("GROQ_MODEL", "") or cls.groq_model,
         )

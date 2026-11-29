@@ -145,6 +145,25 @@ Na demonstração, a assinatura digital do XML não é conferida e notas de
 homologação são aceitas. Em produção, a nota deve ser consultada pela chave de
 acesso no Ambiente de Dados Nacional.
 
+### Copiloto de engenharia: o modelo entende, a plataforma escolhe
+
+`POST /copilot` recebe o pedido em texto livre. Um modelo da Groq
+(`openai/gpt-oss-120b`, resposta em JSON, temperatura 0) só transforma o texto
+em requisitos: medidas em mm, material, cidade, UF, quantidade e prazo. O
+resultado é validado (Pydantic) e os campos em branco são completados por regras
+fixas (expressões regulares). O prazo vem sempre das regras, porque contar dias
+da semana é conta de calendário e o modelo erra.
+
+A busca é código da plataforma, sem modelo: a peça cabe no volume em alguma
+rotação de 90°, a máquina trabalha com o material e tem horário livre nos
+próximos 7 dias (ou até o prazo). A ordem é mesma cidade, mesma UF, online,
+horário mais cedo e preço. Máquinas, preços, motivos e links saem só do banco,
+então o modelo não tem como inventá-los.
+
+Sem chave, com erro ou com demora acima de 8 s, o copiloto continua funcionando
+só com as regras e diz isso na tela. A rota exige login e tem limite de 20
+pedidos por pessoa por hora.
+
 ## Dados
 
 DynamoDB, sob demanda, uma tabela por entidade:
@@ -175,6 +194,9 @@ pré-assinada.
 - **Webhooks**: só HTTPS para nomes públicos (sem IP, `localhost` ou nomes
   internos), uma tentativa de 3 s, nunca derruba a operação principal.
 - **XML da NFS-e**: recusa DOCTYPE e ENTITY, limite de 200 kB.
+- **Copiloto**: só o texto do pedido vai para a Groq (nada da conta), até 500
+  caracteres; a tela avisa para não escrever dados pessoais. A chave fica em
+  segredo do GitHub e chega à Lambda pelo Terraform.
 - **Custo**: limite de requisições no API Gateway e, quando configurado, alerta de orçamento na AWS.
 - **Dependências**: Dependabot mensal para ações, backend, conector e site, com
   testes rodando em cada PR.

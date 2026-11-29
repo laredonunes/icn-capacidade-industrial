@@ -13,6 +13,13 @@ variable "clerk_publishable_key" {
   description = "Publishable key do Clerk (pública; o backend deriva dela o issuer dos tokens)."
 }
 
+variable "groq_api_key" {
+  type        = string
+  description = "Chave da Groq para o copiloto entender o pedido. Vazia: o copiloto usa só as regras."
+  default     = ""
+  sensitive   = true
+}
+
 variable "cors_origins" {
   type        = list(string)
   description = "Origens do frontend autorizadas (CORS, azp do Clerk e upload no S3)."

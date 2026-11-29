@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, SignInButton, UserButton } from "@clerk/react";
-import { Building2, CalendarClock, Cpu, Layers, Menu, Store, Wallet, X } from "lucide-react";
+import { Building2, CalendarClock, Cpu, Layers, Menu, Sparkles, Store, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { credits } from "@/lib/format";
 
 const NAV = [
   { section: "Consumidor", items: [
+    { href: "/copiloto", label: "Copiloto de engenharia", Icon: Sparkles },
     { href: "/marketplace", label: "Marketplace", Icon: Store },
     { href: "/reservas", label: "Minhas reservas", Icon: CalendarClock },
     { href: "/carteira", label: "Carteira de créditos", Icon: Wallet },
@@ -23,6 +24,7 @@ const NAV = [
 ];
 
 const TITLES: [string, string][] = [
+  ["/copiloto", "Consumidor / Copiloto de engenharia"],
   ["/marketplace", "Marketplace / Máquinas disponíveis"],
   ["/reservas", "Consumidor / Minhas reservas"],
   ["/carteira", "Consumidor / Carteira"],

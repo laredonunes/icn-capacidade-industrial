@@ -40,6 +40,7 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_REGION: sa-east-1
       TF_VAR_clerk_publishable_key: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}
       TF_IN_AUTOMATION: "1"
     steps:
       - uses: actions/checkout@v7

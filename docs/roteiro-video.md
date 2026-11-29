@@ -32,10 +32,12 @@ o produto funcionando. Os tempos somam 2:50, deixando 10 s de margem.
 | 2:25–2:40 | Documentação `/integracao-erp` (rolar rápido) | "Tudo isso tem API e documentação aberta para integrar qualquer ERP." |
 | 2:40–2:50 | Página inicial com os links | "ICN Capacidade Industrial: capacidade produtiva ociosa virando produção verificada. Código aberto, no ar e pronto para testar." |
 
-Se o copiloto de engenharia ficar pronto, ele entra no lugar da cena de
-0:45–1:20: a pessoa digita "preciso de uma peça de 15 × 8 × 4 cm em PETG em São
-Paulo" e o copiloto devolve as máquinas que servem, com o link para reservar.
-Nesse caso, encurte a cena da documentação.
+Com o copiloto de engenharia, a cena de 0:45–1:20 começa por ele: a pessoa
+digita "preciso de uma peça de 15 × 8 × 4 cm em PETG em São Paulo" e o copiloto
+devolve as máquinas que servem, com o motivo e o link para reservar. Fala: "Quem
+não sabe qual máquina usar descreve a peça em português; a IA só entende o
+pedido, e a plataforma escolhe entre as máquinas reais." Encurte a cena da
+documentação para compensar.
 
 ## Cuidados
 

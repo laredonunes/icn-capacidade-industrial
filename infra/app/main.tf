@@ -233,6 +233,7 @@ resource "aws_lambda_function" "api" {
       CLERK_PUBLISHABLE_KEY    = var.clerk_publishable_key
       CLERK_AUTHORIZED_PARTIES = join(",", var.cors_origins)
       CORS_ORIGINS             = join(",", var.cors_origins)
+      GROQ_API_KEY             = var.groq_api_key
     }
   }
 

@@ -296,3 +296,23 @@ export async function uploadToUrl(url: string, file: File): Promise<void> {
   const response = await fetch(url, { method: "PUT", body: file });
   if (!response.ok) throw new ApiError(response.status, `falha no envio do arquivo (HTTP ${response.status})`);
 }
+
+/** Copiloto de engenharia: o que a plataforma entendeu do pedido e as máquinas que servem. */
+export interface CopilotNeed {
+  x_mm: number | null;
+  y_mm: number | null;
+  z_mm: number | null;
+  material: string | null;
+  city: string | null;
+  state: string | null;
+  quantity: number | null;
+  deadline: string | null;
+}
+export interface CopilotMatch { printer: PublicPrinter; url: string; reasons: string[]; warnings: string[]; next_slot: Slot | null }
+export interface CopilotAnswer {
+  need: CopilotNeed;
+  understood_by: "ia" | "regras";
+  message: string;
+  matches: CopilotMatch[];
+  excluded: string[];
+}

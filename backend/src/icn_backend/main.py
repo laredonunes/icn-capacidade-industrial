@@ -6,6 +6,7 @@
 - /reservations, /wallet . área do consumidor (login Clerk)
 - /company ............... empresa e integração com ERP (login Clerk)
 - /erp/* ................. ERP do cliente ou do fornecedor (chave icn_ek_)
+- /copilot ............... copiloto de engenharia: pedido em texto → máquinas (login Clerk)
 - /agent/* ............... conectores (chave icn_ck_)
 - /public/*, /health ..... sem login
 """
@@ -20,6 +21,7 @@ from mangum import Mangum
 
 from icn_backend import __version__
 from icn_backend.auth import AuthError, ClerkVerifier
+from icn_backend.copilot import RateLimiter
 from icn_backend.deps import Forbidden, utcnow
 from icn_backend.erp import HttpNotifier, Notifier, Webhooks
 from icn_backend.gcode import GcodeRejected
@@ -27,6 +29,7 @@ from icn_backend.invoices import InvoiceXmlError
 from icn_backend.routes import (
     agent,
     company,
+    copilot,
     erp,
     marketplace,
     pairing,
@@ -59,6 +62,7 @@ def create_app(
     verifier: ClerkVerifier | None = None,
     clock: Callable[[], datetime] = utcnow,
     notifier: Notifier | None = None,
+    groq_client=None,
 ) -> FastAPI:
     app = FastAPI(title="ICN Capacidade Industrial", version=__version__)
     app.add_middleware(
@@ -72,6 +76,8 @@ def create_app(
     app.state.verifier = verifier or ClerkVerifier(settings.clerk_issuer, settings.clerk_authorized_parties)
     app.state.clock = clock
     app.state.webhooks = Webhooks(notifier or HttpNotifier(), settings.frontend_url)
+    app.state.groq_client = groq_client  # None: o copiloto cria o cliente HTTP na hora
+    app.state.copilot_limiter = RateLimiter()
 
     for exc_type, status in ERRORS.items():
 
@@ -81,7 +87,7 @@ def create_app(
 
         app.add_exception_handler(exc_type, handler)
 
-    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent, company, erp):
+    for module in (public, pairing, provider, marketplace, printer_models, uploads, reservations, wallet, agent, company, erp, copilot):
         app.include_router(module.router)
     return app
 
