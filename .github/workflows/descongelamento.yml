@@ -1,0 +1,58 @@
+# Descongela o repositório no dia da final presencial do Hack Brasil 2026 (12/12).
+# Desliga a regra "Congelamento Hack Brasil" (ela fica guardada, desligada) e religa o workflow
+# do catálogo de impressoras. Roda sozinho às 07h de Brasília de 12/12; dá para rodar à mão
+# (Actions › descongelamento › Run workflow) se a final começar em outro horário.
+# Atenção: o regulamento só libera commits a partir do início da final.
+name: descongelamento
+
+on:
+  schedule:
+    - cron: "0 10 12 12 *" # 10h UTC = 07h de 12/12 em Brasília
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só testar (não descongela)"
+        type: boolean
+        default: true
+
+permissions:
+  actions: write # religar o workflow do catálogo
+
+jobs:
+  descongelar:
+    runs-on: ubuntu-latest
+    env:
+      REPO: ${{ github.repository }}
+      NAME: Congelamento Hack Brasil
+      DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Desligar a regra de congelamento
+        env:
+          GH_TOKEN: ${{ secrets.FREEZE_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then
+            echo "agendamento de 2026 apenas"; exit 0
+          fi
+          [ -n "$GH_TOKEN" ] || { echo "falta o segredo FREEZE_TOKEN"; exit 1; }
+          echo "Regras atuais:"; gh api "repos/$REPO/rulesets" --jq '.[] | "- \(.name): \(.enforcement)"'
+          ID=$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name==\"$NAME\") | .id")
+          if [ -z "$ID" ]; then echo "não há regra de congelamento" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$DRY" = "true" ]; then echo "teste: regra $ID encontrada, nada foi alterado" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          gh api -X PUT "repos/$REPO/rulesets/$ID" -f enforcement=disabled --jq '"descongelado: regra \(.id) \(.enforcement)"' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Religar o workflow do catálogo
+        if: env.DRY != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable printer-models.yml --repo "$REPO" && echo "catálogo religado" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: O que falta fazer à mão
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+
+          ## Depois da final, à mão
+          1. Apagar `.github/workflows/congelamento.yml` e `.github/workflows/descongelamento.yml`.
+          2. Religar o Dependabot: `open-pull-requests-limit` de 0 para 5 em `.github/dependabot.yml`.
+          3. Apagar o segredo `FREEZE_TOKEN` e revogar o token no GitHub (Settings › Developer settings).
+          4. No computador: apagar a linha `icn-congelamento` do crontab (`crontab -e`) e `secret/github-token`.
+          EOF
