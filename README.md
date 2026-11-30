@@ -7,10 +7,15 @@
 Projeto do time **ICN Capacidade Industrial** para o [Hack Brasil 2026](https://hackbrasil.com/),
 trilha **Logística & Automação**.
 
+![O fluxo em 20 segundos: marketplace, Copiloto, envio do G-code e reserva, a máquina executando pelo conector e o recibo válido](docs/img/fluxo.gif)
+
+*Do pedido ao recibo: marketplace, Copiloto, reserva com o G-code, execução pelo conector e prova de produção.*
+
 ## Para avaliar
 
 | | |
 |---|---|
+| Vídeo de apresentação (2min50) | [cópia no repositório](docs/video/apresentacao.mp4) |
 | **Roteiro de 5 minutos** | https://laredonunes.github.io/icn-capacidade-industrial/demo/ |
 | Site no ar | https://laredonunes.github.io/icn-capacidade-industrial/ |
 | Recibo público (sem login) | [recibo de uma impressão concluída](https://laredonunes.github.io/icn-capacidade-industrial/recibo/?id=b086fd46022943c4bfbef38f42caccad) · [o mesmo em JSON](https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/public/receipts/b086fd46022943c4bfbef38f42caccad) |
@@ -42,6 +47,14 @@ Muitas impressoras 3D passam a maior parte do tempo paradas, e quem precisa de u
 peça não sabe onde há capacidade disponível. Mesmo quando encontra, não sabe se a
 peça cabe na máquina nem quanto tempo vai levar, e não tem como confirmar que o
 trabalho foi executado como combinado.
+
+### Em números
+
+- A indústria brasileira usou **70%** da capacidade instalada em outubro de 2026 (Sondagem Industrial, CNI): quase um terço do parque ficou parado.
+- A importação de impressoras 3D de plástico somou **US$ 98 milhões** em 12 meses, alta de **271%** (MDIC/Comex Stat): o número de máquinas cresce rápido.
+- Só **4%** das empresas com dez ou mais pessoas fizeram impressão 3D, e 81% das que fazem imprimem para uso próprio (TIC Empresas 2025, Cetic.br): o acesso é concentrado.
+
+Fontes, links, ressalvas e mais dados em [`docs/estudo-do-problema.md`](docs/estudo-do-problema.md).
 
 ## A solução
 
@@ -112,6 +125,37 @@ busca devolve as máquinas publicadas que servem, com o primeiro horário livre.
 
 ## Como funciona
 
+Do pedido ao pagamento, sem intervenção manual entre a reserva e o recibo:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant P as Plataforma
+    participant K as ICN Conector
+    participant M as Máquina
+    actor F as Fornecedor
+
+    F->>P: Publica a máquina com preço, região e agenda
+    C->>P: Descreve a peça ao Copiloto ou busca no marketplace
+    C->>P: Envia o G-code
+    P-->>C: Tempo estimado, se cabe na mesa e blocos de 30 min
+    C->>P: Reserva o horário
+    Note over P: Créditos de hora-máquina bloqueados
+    K->>P: Consulta os trabalhos, sempre de dentro para fora
+    P-->>K: G-code e SHA-256 esperado
+    K->>M: Confere o hash e executa
+    M-->>K: Telemetria
+    K->>P: Recibo com SHA-256 do arquivo e da telemetria
+    alt Recibo válido
+        P->>F: Créditos liberados, para empresas após conferir a NFS-e
+    else Falha ou recibo inválido
+        P->>C: Créditos devolvidos
+    end
+```
+
+As peças e onde cada uma roda (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
+
 ```
  site (Next.js + Clerk) ──▶ API Gateway ──▶ Lambda (FastAPI) ──▶ DynamoDB
         │                                          │
@@ -163,6 +207,8 @@ Os três rodam no GitHub Actions a cada push e pull request.
 
 ## Time
 
+- Eduardo Barros: fundador, responsável pela parte industrial
+- Luiza: fundadora, responsável pela parte de produto
 - [Laredo Nunes](https://github.com/laredonunes): desenvolvedor
 - [Roberto](https://github.com/otrebor-dev): desenvolvedor
 

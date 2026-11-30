@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 256" width="720" height="256" role="img" aria-label="Poucas empresas têm acesso à impressão 3D. Empresas brasileiras que realizaram impressão 3D, por porte">
+  <rect width="720" height="256" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="28" y="38" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#191919">Poucas empresas têm acesso à impressão 3D</text>
+  <text x="28" y="60" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#666666">Empresas brasileiras que realizaram impressão 3D, por porte</text>
+  <text x="238" y="104.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">Todas (10 ou mais pessoas)</text>
+  <path d="M250,88 h101.7 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-101.7 z" fill="#257de0"/>
+  <text x="363.7" y="104.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">4%</text>
+  <text x="238" y="148.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">50 a 249 pessoas</text>
+  <path d="M250,132 h207.4 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-207.4 z" fill="#257de0"/>
+  <text x="469.4" y="148.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">8%</text>
+  <text x="238" y="192.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">250 ou mais pessoas</text>
+  <path d="M250,176 h260.3 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-260.3 z" fill="#257de0"/>
+  <text x="522.3" y="192.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">10%</text>
+  <line x1="250" y1="80" x2="250" y2="204" stroke="#c2c2c2"/>
+  <text x="28" y="238" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#666666">Fonte: TIC Empresas 2025, Cetic.br. A pesquisa não cobre empresas com menos de dez pessoas.</text>
+</svg>

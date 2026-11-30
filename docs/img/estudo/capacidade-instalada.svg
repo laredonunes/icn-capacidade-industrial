@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 190" width="720" height="190" role="img" aria-label="Quase um terço da capacidade industrial está parada. Utilização da capacidade instalada da indústria brasileira, outubro de 2026">
+  <rect width="720" height="190" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="28" y="38" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#191919">Quase um terço da capacidade industrial está parada</text>
+  <text x="28" y="60" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#666666">Utilização da capacidade instalada da indústria brasileira, outubro de 2026</text>
+  <rect x="28" y="92" width="463.4" height="44" rx="4" fill="#c2c2c2"/>
+  <rect x="493.4" y="92" width="198.6" height="44" rx="4" fill="#257de0"/>
+  <text x="42" y="120" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#191919">70% em uso</text>
+  <text x="507.4" y="120" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ffffff">30% parada</text>
+  <text x="28" y="172" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#666666">Fonte: Sondagem Industrial, CNI (divulgada em 24/11/2026).</text>
+</svg>

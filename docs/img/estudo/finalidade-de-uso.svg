@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 256" width="720" height="256" role="img" aria-label="Quem tem a máquina imprime sobretudo para si. Finalidade entre as empresas que usam impressão 3D (respostas múltiplas)">
+  <rect width="720" height="256" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="28" y="38" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#191919">Quem tem a máquina imprime sobretudo para si</text>
+  <text x="28" y="60" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#666666">Finalidade entre as empresas que usam impressão 3D (respostas múltiplas)</text>
+  <text x="238" y="104.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">Itens para uso interno</text>
+  <path d="M250,88 h295.7 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-295.7 z" fill="#257de0"/>
+  <text x="557.7" y="104.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">81%</text>
+  <text x="238" y="148.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">Protótipos ou modelos</text>
+  <path d="M250,132 h255.0 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-255.0 z" fill="#257de0"/>
+  <text x="517.0" y="148.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">70%</text>
+  <text x="238" y="192.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#191919" text-anchor="end">Peças para venda</text>
+  <path d="M250,176 h73.7 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-73.7 z" fill="#257de0"/>
+  <text x="335.7" y="192.0" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#191919">21%</text>
+  <line x1="250" y1="80" x2="250" y2="204" stroke="#c2c2c2"/>
+  <text x="28" y="238" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#666666">Fonte: TIC Empresas 2025, Cetic.br.</text>
+</svg>

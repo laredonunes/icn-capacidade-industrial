@@ -24,8 +24,8 @@ terraform {
 provider "aws" {
   region = var.region
   default_tags {
-    # Projeto=3dprinttoken: as permissões da conta só liberam recursos com essa etiqueta
-    tags = { Projeto = "3dprinttoken", Project = "icn-capacidade-industrial", ManagedBy = "terraform", Stack = "demo-connector" }
+    # var.extra_tags: etiquetas que as permissões da conta exigem (ver README.md)
+    tags = merge(var.extra_tags, { Project = "icn-capacidade-industrial", ManagedBy = "terraform", Stack = "demo-connector" })
   }
 }
 
@@ -165,7 +165,7 @@ resource "aws_instance" "connector" {
     volume_type = "gp3"
     volume_size = 8
     encrypted   = true
-    tags        = { Projeto = "3dprinttoken", Name = "icn-demo-connector" } # default_tags não chega ao disco
+    tags        = merge(var.extra_tags, { Name = local.name }) # default_tags não chega ao disco
   }
 
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
