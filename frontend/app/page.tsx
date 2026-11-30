@@ -30,6 +30,7 @@ export default function Home() {
               <Link href="/marketplace" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">Marketplace</Link>
               <Link href="/fornecedor" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">Sou fornecedor</Link>
               <Link href="/integracao-erp" className="hidden rounded-lg px-3 py-2 text-slate-300 hover:text-white sm:inline">Integração com ERP</Link>
+              <Link href="/demo" className="hidden rounded-lg px-3 py-2 text-slate-300 hover:text-white sm:inline">Como avaliar</Link>
               <Link href="/entrar" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-semibold hover:bg-slate-800">Entrar</Link>
             </nav>
           </div>
@@ -49,6 +50,9 @@ export default function Home() {
                 </Link>
                 <Link href="/fornecedor" className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold hover:bg-slate-800">
                   Oferecer minhas máquinas
+                </Link>
+                <Link href="/demo" className="inline-flex items-center gap-2 rounded-lg px-3 py-3 text-sm font-semibold text-blue-300 hover:text-white">
+                  Sou jurado: como avaliar
                 </Link>
               </div>
             </div>

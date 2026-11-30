@@ -5,12 +5,36 @@
 > que libera o pagamento ao fornecedor.
 
 Projeto do time **ICN Capacidade Industrial** para o [Hack Brasil 2026](https://hackbrasil.com/),
-trilha **Logística & automação**.
+trilha **Logística & Automação**.
 
-**No ar**
-- Site: https://laredonunes.github.io/icn-capacidade-industrial/
-- API: https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/health
-- Conector (Windows e Linux): [última versão](https://github.com/laredonunes/icn-capacidade-industrial/releases/latest)
+## Para avaliar
+
+| | |
+|---|---|
+| **Roteiro de 5 minutos** | https://laredonunes.github.io/icn-capacidade-industrial/demo/ |
+| Site no ar | https://laredonunes.github.io/icn-capacidade-industrial/ |
+| Recibo público (sem login) | [recibo de uma impressão concluída](https://laredonunes.github.io/icn-capacidade-industrial/recibo/?id=b086fd46022943c4bfbef38f42caccad) · [o mesmo em JSON](https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/public/receipts/b086fd46022943c4bfbef38f42caccad) |
+| Arquivos de exemplo | [`cubo.gcode`](https://laredonunes.github.io/icn-capacidade-industrial/exemplos/cubo.gcode) · [`nfse-invalida.xml`](https://laredonunes.github.io/icn-capacidade-industrial/exemplos/nfse-invalida.xml) |
+| Integração com ERP | [API e webhooks (HMAC-SHA256)](https://laredonunes.github.io/icn-capacidade-industrial/integracao-erp/) |
+| API (AWS, sa-east-1) | https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/health |
+| ICN Conector (Windows e Linux) | [última versão](https://github.com/laredonunes/icn-capacidade-industrial/releases/latest) |
+
+**Acesso de teste**: na tela [Entrar](https://laredonunes.github.io/icn-capacidade-industrial/entrar/),
+crie uma conta em um minuto; a mesma conta reserva e oferece máquinas. A compra de
+créditos é simulada, então qualquer conta consegue reservar. A NFS-e de exemplo válida é gerada para cada reserva,
+na página da máquina do fornecedor.
+
+**Por que Logística & Automação**: o projeto trata capacidade produtiva como um recurso
+logístico. Ele localiza a máquina ociosa certa para cada peça (região, material, tamanho da
+mesa, agenda), aloca o horário em blocos de 30 minutos e automatiza a execução de ponta a
+ponta: o conector baixa o arquivo, confere o hash, opera a máquina e devolve um recibo com o
+SHA-256 do arquivo e da telemetria. A liberação do pagamento também é automática, pelo recibo
+e, para empresas, pela conferência do XML da NFS-e.
+
+**O que são os créditos**: unidades pré-pagas de reserva operacional de hora-máquina. Servem
+só para reservar horários nas máquinas da plataforma. Não são criptoativo nem token
+negociável, não rendem e não podem ser negociados ou revendidos. Nesta versão a compra é
+simulada.
 
 ## O problema
 
@@ -109,7 +133,9 @@ busca devolve as máquinas publicadas que servem, com o primeiro horário livre.
 ## Experimente
 
 **Sem login**: abra o [site](https://laredonunes.github.io/icn-capacidade-industrial/)
-e pergunte no chat de dúvidas da página inicial.
+e pergunte no chat de dúvidas da página inicial, ou veja um
+[recibo público](https://laredonunes.github.io/icn-capacidade-industrial/recibo/?id=b086fd46022943c4bfbef38f42caccad).
+O [roteiro de avaliação](https://laredonunes.github.io/icn-capacidade-industrial/demo/) tem o passo a passo.
 
 **Com login** (botão *Entrar*): veja o marketplace e peça uma máquina ao
 *Copiloto de engenharia*, por exemplo "peça de 12 × 9 × 2,5 cm em PLA para BH".

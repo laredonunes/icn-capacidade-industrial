@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NFS-e de EXEMPLO, de homologação (tpAmb=2), feita para ser RECUSADA na demonstração:
+     os CNPJs são fictícios, o valor é arbitrário e a descrição não cita o código da reserva.
+     Envie este arquivo em uma reserva "Aguardando nota fiscal" para ver os motivos da recusa.
+     A nota de exemplo correta é gerada para cada reserva pelo botão
+     "Baixar NFS-e de exemplo (demonstração)", na página da máquina do fornecedor. -->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.00">
+  <infNFSe Id="NFS35503082211222333000181000000000000126110000000010">
+    <xLocEmi>São Paulo</xLocEmi>
+    <nNFSe>1</nNFSe>
+    <dhProc>2026-11-30T10:00:00-03:00</dhProc>
+    <emit><CNPJ>11222333000181</CNPJ><xNome>Fornecedor (exemplo)</xNome></emit>
+    <DPS versao="1.00">
+      <infDPS Id="DPS355030822112223330001810000000000001">
+        <tpAmb>2</tpAmb>
+        <dhEmi>2026-11-30T10:00:00-03:00</dhEmi>
+        <prest><CNPJ>11222333000181</CNPJ></prest>
+        <toma><CNPJ>11444777000161</CNPJ><xNome>Cliente (exemplo)</xNome></toma>
+        <serv><cServ><xDescServ>Servico de impressao 3D sem o codigo da reserva</xDescServ></cServ></serv>
+        <valores><vServPrest><vServ>1.00</vServ></vServPrest></valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>

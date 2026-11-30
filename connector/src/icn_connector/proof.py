@@ -6,8 +6,8 @@ Ao fim de cada job o conector gera um recibo com:
 - hash do próprio recibo (receipt_sha256), calculado sobre o JSON canônico;
 - assinatura HMAC-SHA256 opcional com o segredo da máquina.
 
-O receipt_sha256 é o valor curto que pode ser registrado on-chain ou usado para
-emitir o token de capacidade/produção. Qualquer alteração no recibo muda o hash.
+O receipt_sha256 é o valor curto que identifica o recibo e pode ser guardado em
+qualquer registro de auditoria. Qualquer alteração no recibo muda o hash.
 
 Limite conhecido: HMAC é simétrico (quem verifica precisa do segredo). Para
 verificação pública, trocar por assinatura Ed25519/ECDSA com chave da máquina.

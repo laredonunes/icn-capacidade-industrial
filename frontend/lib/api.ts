@@ -108,6 +108,7 @@ export interface Receipt {
   outcome: "completed" | "cancelled" | "failed";
   final_progress: number;
   telemetry_samples: number;
+  telemetry_sha256?: string;
   receipt_sha256: string;
 }
 
