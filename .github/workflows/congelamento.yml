@@ -1,0 +1,51 @@
+# Congela o repositório no fim da fase online do Hack Brasil 2026 (30/11, 23h59 de Brasília).
+# Cria a regra "Congelamento Hack Brasil": nenhum branch pode ser criado, atualizado ou apagado,
+# por ninguém, até a final (12/12). Se a regra já estiver ativa, não faz nada.
+# O agendamento do GitHub pode atrasar alguns minutos; ele nunca roda antes da hora marcada.
+# Usa o segredo FREEZE_TOKEN: token fine-grained só deste repositório, com Administration: write.
+# Na final: desligar a regra (descongelar.sh) e apagar este arquivo e o segredo.
+name: congelamento
+
+on:
+  schedule:
+    - cron: "55 2 1 12 *" # 02h55 UTC de 01/12 = 23h55 de 30/11 em Brasília
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só testar (não congela)"
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  congelar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.FREEZE_TOKEN }}
+      REPO: ${{ github.repository }}
+      NAME: Congelamento Hack Brasil
+      DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Ligar a regra de congelamento
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then
+            echo "agendamento de 2026 apenas"; exit 0
+          fi
+          [ -n "$GH_TOKEN" ] || { echo "falta o segredo FREEZE_TOKEN"; exit 1; }
+          echo "Regras atuais:"; gh api "repos/$REPO/rulesets" --jq '.[] | "- \(.name): \(.enforcement)"'
+          # o token precisa poder administrar o repositório
+          [ "$(gh api "repos/$REPO" --jq .permissions.admin)" = "true" ] || { echo "o token não administra o repositório"; exit 1; }
+          if [ "$DRY" = "true" ]; then
+            echo "teste: token ok, nada foi alterado" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          ID=$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name==\"$NAME\") | .id")
+          if [ -n "$ID" ]; then
+            gh api -X PUT "repos/$REPO/rulesets/$ID" -f enforcement=active --jq '"congelado: regra \(.id) \(.enforcement)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X POST "repos/$REPO/rulesets" --input - --jq '"congelado: regra \(.id) \(.enforcement)"' <<JSON | tee -a "$GITHUB_STEP_SUMMARY"
+          {"name": "$NAME", "target": "branch", "enforcement": "active", "bypass_actors": [],
+           "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
+           "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]}
+          JSON
+          fi
