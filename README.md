@@ -45,16 +45,11 @@ trabalho foi executado como combinado.
 
 ### Em números
 
-Não há estatística pública sobre a ociosidade de impressoras 3D no Brasil. Os
-dados abaixo mostram o contexto em que o problema aparece:
+- A indústria brasileira usou **70%** da capacidade instalada em outubro de 2026 (Sondagem Industrial, CNI): quase um terço do parque ficou parado.
+- A importação de impressoras 3D de plástico somou **US$ 98 milhões** em 12 meses, alta de **271%** (MDIC/Comex Stat): o número de máquinas cresce rápido.
+- Só **4%** das empresas com dez ou mais pessoas fizeram impressão 3D, e 81% das que fazem imprimem para uso próprio (TIC Empresas 2025, Cetic.br): o acesso é concentrado.
 
-| Dado | Fonte |
-|---|---|
-| A indústria brasileira usou **70%** da capacidade instalada em outubro de 2026: quase um terço do parque ficou parado. | [Sondagem Industrial, CNI](https://www.cnnbrasil.com.br/economia/money/macroeconomia/cni-intencao-de-investimento-da-industria-cai-ao-menor-nivel-em-seis-anos/) |
-| O Brasil importou **US$ 98 milhões** em impressoras 3D de plástico nos 12 meses até agosto de 2026, alta de **271%**. O número de máquinas instaladas cresce rápido. | [MDIC/Comex Stat, NCM 8485.20.00, análise da WM Trading](https://www.wmtrading.com.br/blog/importacao-maquinas-impressao-3d-cresce/) |
-| Só **4%** das empresas com dez ou mais pessoas fizeram impressão 3D; entre as que fazem, 81% imprimem para uso interno e 21% fabricam peças para venda. Quem tem máquina usa para si; quem não tem fica sem acesso. | [TIC Empresas 2025, Cetic.br](https://jornaldebarueri.com.br/tecnologia/mercado-de-impressao-3d-deve-quadruplicar-no-brasil-ate-2034) |
-| O mercado brasileiro de impressão 3D foi estimado em **US$ 730 milhões** em 2025, com projeção de US$ 3,03 bilhões em 2034. | [IMARC Group](https://www.imarcgroup.com/brazil-3d-printing-market) |
-| Em estudos de custo de manufatura aditiva, a máquina chega a responder por **63%** do custo da peça, e um modelo clássico supõe a máquina em uso só 57% do tempo. Hora parada encarece cada peça. | [NIST SP 1176 (Thomas e Gilbert, 2014)](https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.1176.pdf) |
+Fontes, links, ressalvas e mais dados em [`docs/estudo-do-problema.md`](docs/estudo-do-problema.md).
 
 ## A solução
 
