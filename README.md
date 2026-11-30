@@ -7,6 +7,10 @@
 Projeto do time **ICN Capacidade Industrial** para o [Hack Brasil 2026](https://hackbrasil.com/),
 trilha **Logística & Automação**.
 
+![O fluxo em 20 segundos: marketplace, Copiloto, envio do G-code e reserva, a máquina executando pelo conector e o recibo válido](docs/img/fluxo.gif)
+
+*Do pedido ao recibo: marketplace, Copiloto, reserva com o G-code, execução pelo conector e prova de produção.*
+
 ## Para avaliar
 
 | | |
