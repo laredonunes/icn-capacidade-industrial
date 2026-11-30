@@ -65,3 +65,7 @@ llm-history/
 next-env.d.ts
 *.tsbuildinfo
 out/
+
+# Identidade do conector empacotada para infra/demo-connector (contém a chave)
+*.b64
+*.tfvars

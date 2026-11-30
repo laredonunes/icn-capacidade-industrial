@@ -1,0 +1,73 @@
+#!/bin/bash
+# Primeiro boot: instala o conector do ICN e o deixa rodando como serviço.
+# Log em /var/log/icn-setup.log.
+set -euxo pipefail
+exec > /var/log/icn-setup.log 2>&1
+
+APP=/opt/icn
+DATA=/var/lib/icn-connector
+
+# 1 GB de memória é justo para instalar dependências: 1 GB de swap
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+dnf install -y tar gzip
+
+id icn >/dev/null 2>&1 || useradd --system --create-home --shell /sbin/nologin icn
+mkdir -p "$APP" "$DATA"
+
+# código do conector, da tag pública do repositório
+curl -fsSL "https://github.com/laredonunes/icn-capacidade-industrial/archive/${connector_ref}.tar.gz" \
+  | tar xz -C "$APP" --strip-components=1
+
+# uv (instala também o Python 3.12 que o conector pede)
+curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+
+%{ if param_name != "" ~}
+# identidade do conector atual (config.json + credentials.json), do Parameter Store
+aws ssm get-parameter --region "${region}" --name "${param_name}" --with-decryption \
+  --query Parameter.Value --output text | base64 -d | tar xz -C "$DATA"
+chmod 600 "$DATA"/credentials.json || true
+# o config.json guarda a pasta dos recibos com o caminho do computador de origem
+python3 - "$DATA" <<'PY'
+import json, sys
+from pathlib import Path
+home = Path(sys.argv[1])
+path = home / "config.json"
+config = json.loads(path.read_text(encoding="utf-8"))
+config["receipts_dir"] = str(home / "receipts")
+path.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
+PY
+%{ endif ~}
+
+chown -R icn:icn "$APP" "$DATA"
+
+cd "$APP/connector"
+sudo -u icn env HOME=/home/icn /usr/local/bin/uv sync --frozen --no-dev
+
+cat > /etc/systemd/system/icn-connector.service <<'UNIT'
+[Unit]
+Description=ICN Conector (demonstracao, impressora simulada)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=icn
+Environment=HOME=/home/icn
+Environment=ICN_HOME=/var/lib/icn-connector
+WorkingDirectory=/opt/icn/connector
+ExecStart=/usr/local/bin/uv run --frozen --no-dev icn-connector agent
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now icn-connector.service
