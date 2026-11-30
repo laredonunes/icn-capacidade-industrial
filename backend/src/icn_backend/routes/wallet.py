@@ -1,4 +1,4 @@
-"""Carteira de créditos (o "token" de horas-máquina).
+"""Carteira de créditos: unidades pré-pagas de reserva de hora-máquina.
 
 Créditos são comprados e gastos em reservas; não rendem nem são negociáveis.
 A compra é simulada nesta versão (PAYMENTS_MODE=simulated). O próximo passo é

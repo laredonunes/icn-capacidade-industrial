@@ -18,7 +18,9 @@ export function AuthFrame({ children }: { children: ReactNode }) {
             Compre créditos e reserve horas de impressão 3D ou CNC. Ou instale o conector e coloque suas máquinas ociosas no marketplace.
           </p>
         </div>
-        <div className="mt-10 text-xs text-slate-500">Hack Brasil 2026</div>
+        <div className="mt-10 text-xs text-slate-500">
+          Hack Brasil 2026 · <Link href="/demo" className="underline hover:text-slate-300">como avaliar</Link>
+        </div>
       </div>
       <div className="flex flex-1 items-center justify-center p-8">{children}</div>
     </div>
