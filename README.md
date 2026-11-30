@@ -65,6 +65,27 @@ trabalho foi executado como combinado.
   impressões, as estimativas daquela máquina passam a ser corrigidas pelo
   histórico dela.
 
+## Telas
+
+Capturas do site no ar, com a máquina simulada e a empresa de teste da demonstração.
+
+**Copiloto de engenharia**: o pedido em texto vira medidas, material, quantidade e prazo, e a
+busca devolve as máquinas publicadas que servem, com o primeiro horário livre.
+
+![Copiloto de engenharia indicando uma máquina para uma peça de 120 × 90 × 25 mm em PLA](docs/img/copiloto.jpg)
+
+**Análise do G-code antes de reservar**: tempo estimado, tamanho da peça e se ela cabe na mesa.
+
+![Página da máquina com o G-code analisado: cerca de 4 minutos, 20 × 20 × 20 mm, cabe na mesa](docs/img/analise-gcode.jpg)
+
+**Pagamento liberado pela NFS-e**: a reserva concluída com a nota conferida (CNPJs, valor e código).
+
+![Reserva concluída com a NFS-e conferida e o pagamento liberado ao fornecedor](docs/img/nfse-conferida.jpg)
+
+**Prova de produção**: o recibo gerado pelo conector e conferido pela plataforma.
+
+![Recibo válido com o hash do arquivo, horários e resultado da impressão](docs/img/recibo.jpg)
+
 ## Como funciona
 
 ```
