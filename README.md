@@ -163,8 +163,8 @@ Os três rodam no GitHub Actions a cada push e pull request.
 
 ## Time
 
-- [Laredo Nunes](https://github.com/laredonunes): conector, backend, site e infraestrutura
-- [Roberto](https://github.com/otrebor-dev): chat de dúvidas e vídeo de apresentação
+- [Laredo Nunes](https://github.com/laredonunes): desenvolvedor
+- [Roberto](https://github.com/otrebor-dev): desenvolvedor
 
 ## Licença
 
