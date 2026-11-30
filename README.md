@@ -40,8 +40,12 @@ trabalho foi executado como combinado.
    de 15 × 8 × 4 cm em PETG em Campinas até sexta") e recebe as máquinas
    publicadas que servem, com o motivo e o primeiro horário livre. Um modelo de
    IA (Groq) só extrai medidas, material, lugar e prazo; quem escolhe as
-   máquinas é a busca da plataforma, então nada é inventado.
-6. **Créditos de hora-máquina**: o consumidor reserva com créditos, que ficam
+   máquinas é a busca da plataforma, então nada é inventado. Pede login.
+6. **Chat de dúvidas**: na página inicial, aberto a qualquer pessoa. Responde
+   sobre reservas, pagamento, arquivos, NFS-e e copiloto com o mesmo modelo da
+   Groq, mas só a partir de uma ficha de fatos da plataforma, sem dados de conta
+   e com limite de perguntas por IP. Se a IA não responder, usa respostas prontas.
+7. **Créditos de hora-máquina**: o consumidor reserva com créditos, que ficam
    bloqueados. Um recibo válido de impressão concluída paga o fornecedor;
    falha, cancelamento ou recibo inválido devolvem os créditos. Os créditos só
    servem para reservar: não são investimento, não rendem e não podem ser
@@ -68,6 +72,7 @@ trabalho foi executado como combinado.
         │                                          │
         └── envio do G-code (URL pré-assinada) ──▶ S3
  conector (1..N impressoras) ──▶ /agent/*  (status, trabalhos, recibos)
+ /copilot e /faq ──▶ Groq (só interpreta o texto; busca e respostas usam dados da plataforma)
 ```
 
 ## Estrutura
@@ -75,15 +80,18 @@ trabalho foi executado como combinado.
 | Pasta | Conteúdo |
 |---|---|
 | [`connector/`](connector/) | app da máquina (Python): adapters Klipper/Moonraker, OctoPrint, Creality K1 e simulador; tela de status (.exe); recibos |
-| [`backend/`](backend/) | API (FastAPI no AWS Lambda): pareamento, marketplace, reservas, análise do G-code, catálogo, créditos |
-| [`frontend/`](frontend/) | site (Next.js estático no GitHub Pages): marketplace, reservas, carteira, área do fornecedor |
+| [`backend/`](backend/) | API (FastAPI no AWS Lambda): pareamento, marketplace, reservas, análise do G-code, catálogo, créditos, NFS-e, copiloto e chat |
+| [`frontend/`](frontend/) | site (Next.js estático no GitHub Pages): marketplace, copiloto, reservas, carteira, área do fornecedor, chat de dúvidas |
 | [`infra/`](infra/) | Terraform da AWS (sa-east-1) |
 | [`contracts/`](contracts/) | próximo passo: registrar os hashes dos recibos em registro público; ainda não implementado |
 
 ## Experimente
 
 **Sem login**: abra o [site](https://laredonunes.github.io/icn-capacidade-industrial/)
-e veja o marketplace.
+e pergunte no chat de dúvidas da página inicial.
+
+**Com login** (botão *Entrar*): veja o marketplace e peça uma máquina ao
+*Copiloto de engenharia*, por exemplo "peça de 12 × 9 × 2,5 cm em PLA para BH".
 
 **Sem hardware**, o conector com uma impressora simulada:
 
