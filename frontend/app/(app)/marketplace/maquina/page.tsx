@@ -266,7 +266,7 @@ function Booking({ printer }: { printer: PublicPrinter }) {
           </div>
           <div className="mb-2 mt-3 text-xs text-slate-500">
             {result?.suggested_slots
-              ? `Clique no horário de início: marcamos ${result.suggested_slots} blocos de 30 minutos, o tempo do arquivo com folga.`
+              ? `Clique no horário de início: marcamos ${result.suggested_slots} ${result.suggested_slots === 1 ? "bloco" : "blocos"} de 30 minutos, o tempo do arquivo com folga.`
               : "Clique no horário de início e depois no último bloco. Cada bloco tem 30 minutos."}
           </div>
           {loading && !slots ? (
