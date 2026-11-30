@@ -17,7 +17,11 @@ publicado pelo workflow `frontend-pages` a cada push na `main` que mexe em `fron
 | `/fornecedor` | fornecedor | conectores e máquinas, com status ao vivo |
 | `/fornecedor/impressora/?id=` | fornecedor | preço, região, materiais, agenda semanal, publicar; reservas recebidas |
 | `/conectar?codigo=` | fornecedor | confirma o código mostrado pelo app do conector |
-| `/recibos/ver/?id=` | público | prova de produção conferida pela plataforma |
+| `/recibos/ver/?id=` | público | prova de produção conferida pela plataforma, dentro do painel |
+| `/recibo/?id=` | público | a mesma prova em página aberta, sem login e fora do painel |
+| `/demo` | público | roteiro de avaliação, arquivos de exemplo e recibos públicos |
+| `/integracao-erp` | público | documentação da API e dos webhooks para ERPs |
+| `/empresa` | todos | dados da empresa, chave de API do ERP e webhook |
 
 ## Publicação (GitHub Pages)
 

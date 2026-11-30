@@ -120,6 +120,37 @@ busca devolve as máquinas publicadas que servem, com o primeiro horário livre.
 
 ## Como funciona
 
+Do pedido ao pagamento, sem intervenção manual entre a reserva e o recibo:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant P as Plataforma
+    participant K as ICN Conector
+    participant M as Máquina
+    actor F as Fornecedor
+
+    F->>P: Publica a máquina com preço, região e agenda
+    C->>P: Descreve a peça ao Copiloto ou busca no marketplace
+    C->>P: Envia o G-code
+    P-->>C: Tempo estimado, se cabe na mesa e blocos de 30 min
+    C->>P: Reserva o horário
+    Note over P: Créditos de hora-máquina bloqueados
+    K->>P: Consulta os trabalhos, sempre de dentro para fora
+    P-->>K: G-code e SHA-256 esperado
+    K->>M: Confere o hash e executa
+    M-->>K: Telemetria
+    K->>P: Recibo com SHA-256 do arquivo e da telemetria
+    alt Recibo válido
+        P->>F: Créditos liberados, para empresas após conferir a NFS-e
+    else Falha ou recibo inválido
+        P->>C: Créditos devolvidos
+    end
+```
+
+As peças e onde cada uma roda (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
+
 ```
  site (Next.js + Clerk) ──▶ API Gateway ──▶ Lambda (FastAPI) ──▶ DynamoDB
         │                                          │
