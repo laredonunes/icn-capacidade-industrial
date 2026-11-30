@@ -7,10 +7,8 @@ sozinha na data marcada.
 
 É uma pilha separada de `infra/app`: criar ou destruir a instância não toca na API.
 
-> Ainda não foi aplicada numa conta AWS. O script de instalação foi testado fora da
-> AWS (instala a tag `v0.3.2` e sobe o `agent` sem tela); o Terraform foi revisado,
-> mas não passou por `terraform validate`. Rode `terraform plan` e leia antes do
-> `apply`.
+> Aplicada em 30/11/2026: é esta instância que mantém a máquina simulada da
+> demonstração online.
 
 ## O que é criado
 
@@ -67,7 +65,17 @@ Depois publique a máquina nova em *Fornecedor › Minhas máquinas*.
 Nunca deixe dois conectores com a mesma identidade ligados ao mesmo tempo: eles
 disputam os mesmos trabalhos. Feche o app (ou pare o `agent`) antes do `apply`.
 
-### 3. Aplicar
+### 3. Etiquetas exigidas pela conta (se houver)
+
+Se as permissões da conta só liberam recursos com uma etiqueta específica, crie
+nesta pasta um arquivo local `etiquetas.auto.tfvars` (o `.gitignore` ignora
+`*.tfvars`). O Terraform lê o arquivo sozinho em todo `plan`, `apply` e `destroy`:
+
+```hcl
+extra_tags = { Projeto = "valor-exigido-pela-conta" }
+```
+
+### 4. Aplicar
 
 ```bash
 cd infra/demo-connector
@@ -79,7 +87,7 @@ terraform apply -var connector_home_file=connector-home.b64
 A instalação leva alguns minutos. Confira no marketplace que a máquina voltou a
 ficar "Pronta" e faça uma reserva de teste até o recibo.
 
-### 4. Datas para desligar e ligar
+### 5. Datas para desligar e ligar
 
 O padrão desliga em **3/12/2026 às 00:00** (horário de Brasília), depois do anúncio
 dos finalistas. As datas vêm da variável `schedule` e podem ser trocadas na linha
@@ -96,7 +104,7 @@ terraform apply -var connector_home_file=connector-home.b64 -var 'schedule=[
 
 Use datas futuras. Cada item é um agendamento de execução única.
 
-### 5. Ver o que está acontecendo
+### 6. Ver o que está acontecendo
 
 ```bash
 aws ssm start-session --region sa-east-1 --target <instance_id>   # saída abrir_terminal
@@ -104,7 +112,7 @@ sudo journalctl -u icn-connector -f      # log do conector
 sudo cat /var/log/icn-setup.log          # log da instalação
 ```
 
-### 6. Encerrar
+### 7. Encerrar
 
 ```bash
 terraform destroy -var connector_home_file=connector-home.b64

@@ -9,6 +9,12 @@ variable "instance_type" {
   default     = "t4g.micro"
 }
 
+variable "extra_tags" {
+  description = "Etiquetas a mais em todos os recursos, para contas cujas permissões só liberam recursos com uma etiqueta específica. Defina num arquivo local *.auto.tfvars (fora do git)."
+  type        = map(string)
+  default     = {}
+}
+
 variable "subnet_id" {
   description = "Sub-rede pública. Vazio: a primeira sub-rede da VPC padrão."
   type        = string
