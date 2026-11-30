@@ -1,8 +1,19 @@
 # O problema em números
 
+**Capacidade ociosa e acesso à impressão 3D no Brasil**
+
 Levantamento de dados públicos sobre o contexto do ICN Capacidade Industrial:
 quanta capacidade produtiva fica parada, quão rápido o parque de impressoras 3D
-cresce no Brasil e quem tem acesso a ele. Pesquisa feita em 30/11/2026.
+cresce no Brasil e quem tem acesso a ele.
+
+*Time ICN Capacidade Industrial · Hack Brasil 2026 · pesquisa feita em 30/11/2026*
+
+| 70% | +271% | 4% | US$ 730 mi |
+|:---:|:---:|:---:|:---:|
+| da capacidade industrial em uso em out/2026 | na importação de impressoras 3D em 12 meses | das empresas fizeram impressão 3D | mercado brasileiro em 2025 |
+| CNI | MDIC/Comex Stat | Cetic.br | IMARC Group |
+
+**Neste documento:** [Resumo](#resumo) · [Limite do levantamento](#limite-deste-levantamento) · [Os dados](#os-dados) · [Como foi feito](#como-o-levantamento-foi-feito)
 
 ## Resumo
 
@@ -32,6 +43,8 @@ inferência a partir desses dados e da experiência do time, não um dado medido
 
 ### 1. Utilização da capacidade instalada da indústria: 70%
 
+![Barra dividida: 70% da capacidade instalada em uso e 30% parada](img/estudo/capacidade-instalada.svg)
+
 - **O que diz**: em outubro de 2026 a indústria operou com 70% da capacidade
   instalada, mesmo nível de setembro e um ponto abaixo da média histórica do mês
   (71%).
@@ -46,10 +59,13 @@ inferência a partir desses dados e da experiência do time, não um dado medido
 
 ### 2. Importação de impressoras 3D: US$ 98 milhões em 12 meses, alta de 271%
 
+![Importação de impressoras 3D: cerca de US$ 26,4 milhões nos 12 meses até agosto de 2025 e US$ 98 milhões nos 12 meses até agosto de 2026](img/estudo/importacao-impressoras-3d.svg)
+
 - **O que diz**: as importações de máquinas para fabricação aditiva por depósito
   de plástico ou borracha (NCM 8485.20.00) somaram US$ 98 milhões nos 12 meses
   encerrados em agosto de 2026, alta de 271,3% sobre o período anterior. A China
-  respondeu por 82,2% do valor.
+  respondeu por 82,2% do valor. O valor do período anterior no gráfico (cerca de
+  US$ 26,4 milhões) não vem da fonte: foi calculado a partir da alta informada.
 - **Fonte**: MDIC/Comex Stat, em análise da WM Trading.
 - **Onde lemos**: [WM Trading](https://www.wmtrading.com.br/blog/importacao-maquinas-impressao-3d-cresce/).
   Os dados brutos podem ser consultados no [Comex Stat](https://comexstat.mdic.gov.br/).
@@ -57,6 +73,10 @@ inferência a partir desses dados e da experiência do time, não um dado medido
   máquinas entraram. A análise é de uma empresa de comércio exterior.
 
 ### 3. Adoção pelas empresas: 4%
+
+![Empresas que realizaram impressão 3D: 4% do total, 8% das de 50 a 249 pessoas, 10% das de 250 ou mais](img/estudo/adocao-por-porte.svg)
+
+![Finalidade entre as empresas que usam impressão 3D: 81% uso interno, 70% protótipos ou modelos, 21% peças para venda](img/estudo/finalidade-de-uso.svg)
 
 - **O que diz**: 4% das empresas brasileiras com dez ou mais pessoas ocupadas
   realizaram impressão 3D. O índice sobe para 8% nas de 50 a 249 pessoas e para
@@ -71,6 +91,8 @@ inferência a partir desses dados e da experiência do time, não um dado medido
   da pesquisa.
 
 ### 4. Tamanho do mercado: US$ 730 milhões em 2025
+
+![Mercado brasileiro de impressão 3D: US$ 730 milhões em 2025 e projeção de US$ 3,03 bilhões em 2034](img/estudo/mercado-brasil.svg)
 
 - **O que diz**: o mercado brasileiro de impressão 3D foi estimado em US$ 730
   milhões em 2025, com projeção de US$ 3,03 bilhões em 2034 (crescimento médio de
@@ -95,6 +117,9 @@ inferência a partir desses dados e da experiência do time, não um dado medido
   argumento que se mantém é que o custo fixo da máquina se dilui com o uso.
 
 ## Como o levantamento foi feito
+
+Os gráficos são gerados por [`img/estudo/gerar_graficos.py`](img/estudo/gerar_graficos.py),
+com os mesmos números do texto.
 
 Busca na web em 30/11/2026 por dados de ociosidade industrial, utilização de
 impressoras 3D, importação e adoção da tecnologia no Brasil. Entraram apenas dados
