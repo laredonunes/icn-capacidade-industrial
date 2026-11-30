@@ -7,7 +7,7 @@ exec > /var/log/icn-setup.log 2>&1
 APP=/opt/icn
 DATA=/var/lib/icn-connector
 
-# 0,5 GB de memória é pouco para instalar dependências: 1 GB de swap
+# 1 GB de memória é justo para instalar dependências: 1 GB de swap
 if [ ! -f /swapfile ]; then
   dd if=/dev/zero of=/swapfile bs=1M count=1024
   chmod 600 /swapfile

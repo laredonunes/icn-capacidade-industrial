@@ -4,9 +4,9 @@ variable "region" {
 }
 
 variable "instance_type" {
-  description = "Tipo da instância. t4g.nano (ARM, 0,5 GB) é a mais barata e basta para o simulador."
+  description = "Tipo da instância. t4g.micro (ARM, 1 GB): o menor tipo ARM que as permissões da conta liberam."
   type        = string
-  default     = "t4g.nano"
+  default     = "t4g.micro"
 }
 
 variable "subnet_id" {

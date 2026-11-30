@@ -16,7 +16,7 @@ sozinha na data marcada.
 
 | Recurso | Para quê |
 |---|---|
-| EC2 `t4g.nano` (ARM, Amazon Linux 2023), disco de 8 GB | roda o conector como serviço `systemd`, com reinício automático |
+| EC2 `t4g.micro` (ARM, 1 GB, Amazon Linux 2023), disco de 8 GB | roda o conector como serviço `systemd`, com reinício automático |
 | Grupo de segurança sem nenhuma porta de entrada | o conector só faz chamadas de saída; manutenção pelo Session Manager |
 | Agendamentos do EventBridge Scheduler | desligam (e, se quiser, religam) a instância nas datas de `schedule` |
 | Parâmetro cifrado no Parameter Store (opcional) | leva a identidade do conector atual para a instância |
@@ -24,8 +24,8 @@ sozinha na data marcada.
 ## Custo
 
 Estimativa para `sa-east-1`, a conferir na [tabela de preços da AWS](https://aws.amazon.com/ec2/pricing/on-demand/):
-a instância, o IP público e o disco somam cerca de US$ 0,30 por dia ligada. De 30/11
-a 3/12 fica perto de US$ 1. Desligada, cobra só o disco (cerca de US$ 0,04 por dia).
+a instância, o IP público e o disco somam cerca de US$ 0,45 por dia ligada. De 30/11
+a 3/12 fica perto de US$ 1,50. Desligada, cobra só o disco (cerca de US$ 0,04 por dia).
 O agendador e o parâmetro ficam dentro do nível gratuito. Para zerar: `terraform destroy`.
 
 Escolhas que seguram o custo: menor tipo de instância, créditos de CPU no modo
