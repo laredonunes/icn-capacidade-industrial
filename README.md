@@ -15,7 +15,7 @@ trilha **Logística & Automação**.
 
 | | |
 |---|---|
-| Vídeo de apresentação (2min50) | [cópia no repositório](docs/video/apresentacao.mp4) |
+| **Vídeo de apresentação** | https://youtu.be/sd1erXLq5VI · [cópia no repositório](docs/video/apresentacao.mp4) |
 | **Roteiro de 5 minutos** | https://laredonunes.github.io/icn-capacidade-industrial/demo/ |
 | Site no ar | https://laredonunes.github.io/icn-capacidade-industrial/ |
 | Recibo público (sem login) | [recibo de uma impressão concluída](https://laredonunes.github.io/icn-capacidade-industrial/recibo/?id=b086fd46022943c4bfbef38f42caccad) · [o mesmo em JSON](https://f4036ox3o8.execute-api.sa-east-1.amazonaws.com/public/receipts/b086fd46022943c4bfbef38f42caccad) |
