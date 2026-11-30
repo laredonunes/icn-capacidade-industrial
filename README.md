@@ -163,6 +163,8 @@ Os três rodam no GitHub Actions a cada push e pull request.
 
 ## Time
 
+- Eduardo Barros: fundador, responsável pela parte industrial
+- Luiza: fundadora, responsável pela parte de produto
 - [Laredo Nunes](https://github.com/laredonunes): desenvolvedor
 - [Roberto](https://github.com/otrebor-dev): desenvolvedor
 
