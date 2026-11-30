@@ -118,7 +118,7 @@ Ao terminar, o conector gera um recibo (`connector/src/icn_connector/proof.py`):
 A plataforma recalcula o hash e cruza com a reserva que ela mesma despachou:
 mesma impressora, mesmo arquivo (SHA-256 do G-code) e mesma reserva. Qualquer
 divergência torna o recibo inválido e devolve os créditos. A página
-`/recibos/ver` mostra a conferência para qualquer pessoa.
+`/recibo/?id=...` mostra a conferência para qualquer pessoa, sem login.
 
 Limite conhecido: o recibo também leva uma assinatura HMAC com um segredo local
 do conector, que o backend não confere. A autenticidade vem da chave do conector
@@ -223,8 +223,8 @@ pré-assinada.
 ## Limites conhecidos e próximos passos
 
 - Pagamento real dos créditos (hoje simulado), com Pix.
-- Assinatura assimétrica do recibo e registro público do `receipt_sha256`
-  (pasta `contracts/`, ainda não implementada).
+- Assinatura assimétrica do recibo, para que qualquer pessoa confira a autoria
+  sem precisar do segredo da máquina.
 - NFS-e: consulta pela chave no Ambiente de Dados Nacional, assinatura conferida,
   prazo para a nota e fila com novas tentativas para os webhooks.
 - Expiração das reservas vencidas roda quando alguém consulta; em escala, trocar

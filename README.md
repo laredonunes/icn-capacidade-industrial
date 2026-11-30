@@ -128,7 +128,6 @@ busca devolve as máquinas publicadas que servem, com o primeiro horário livre.
 | [`backend/`](backend/) | API (FastAPI no AWS Lambda): pareamento, marketplace, reservas, análise do G-code, catálogo, créditos, NFS-e, copiloto e chat |
 | [`frontend/`](frontend/) | site (Next.js estático no GitHub Pages): marketplace, copiloto, reservas, carteira, área do fornecedor, chat de dúvidas |
 | [`infra/`](infra/) | Terraform da AWS (sa-east-1) |
-| [`contracts/`](contracts/) | próximo passo: registrar os hashes dos recibos em registro público; ainda não implementado |
 
 ## Experimente
 
@@ -164,8 +163,8 @@ Os três rodam no GitHub Actions a cada push e pull request.
 
 ## Time
 
-- _nome_: conector e infraestrutura
-- _nome_: ...
+- [Laredo Nunes](https://github.com/laredonunes): conector, backend, site e infraestrutura
+- [Roberto](https://github.com/otrebor-dev): chat de dúvidas e vídeo de apresentação
 
 ## Licença
 
